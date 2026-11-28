@@ -1648,6 +1648,12 @@
 
         <!-- 右側功能切換區 -->
         <div class="flex items-center gap-2 flex-wrap">
+          <!-- 🌟 一鍵 AI 全篇翻譯按鈕 -->
+          <button type="button" onclick="translateAllParagraphs()" id="pdfTranslateAllBtn" class="px-3.5 py-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-500/25 flex items-center gap-1.5 transition active:scale-95" title="使用 Gemini AI 進行全篇雙語對齊翻譯">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span>全篇 AI 翻譯</span>
+          </button>
+
           <!-- 專業學術領域選擇 -->
           <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 px-2.5 py-1.5 rounded-xl text-xs">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
@@ -1798,6 +1804,10 @@
             </div>
 
             <div class="flex items-center gap-2">
+              <button type="button" onclick="translateAllParagraphs()" id="pdfSummaryTranslateBtn" class="px-3.5 py-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-500/25 flex items-center gap-1.5 transition active:scale-95">
+                <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                <span>開始雙語翻譯</span>
+              </button>
               <button type="button" onclick="resetPdfReader()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition flex items-center gap-1">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 <span>解析新文獻</span>

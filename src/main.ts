@@ -124,6 +124,8 @@ import {
   fetchConceptExampleForParagraph,
   copyDualParagraph,
   resetPdfReader,
+  translateAllParagraphs,
+  translateSingleParagraph,
 } from './modules/pdfReaderModule';
 
 // LabLog (實驗踩坑記錄)
@@ -403,6 +405,8 @@ const exportedGlobals = {
   fetchConceptExampleForParagraph,
   copyDualParagraph,
   resetPdfReader,
+  translateAllParagraphs,
+  translateSingleParagraph,
 
   // LabLog
   openNewLabLogModal,

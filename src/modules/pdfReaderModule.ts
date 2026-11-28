@@ -220,6 +220,10 @@ export function renderDualStreamView(): void {
           </div>
 
           <div class="flex items-center gap-1.5">
+            <button type="button" onclick="translateSingleParagraph(${idx})" class="px-2.5 py-1 bg-slate-700/80 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="單獨翻譯此段">
+              <i data-lucide="languages" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span>${p.translatedText ? '重翻' : '翻譯此段'}</span>
+            </button>
             <button type="button" onclick="fetchConceptExampleForParagraph(${idx})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="生成生活化比喻與 Toy Example">
               <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>${p.exampleCapsule ? '查看秒懂範例' : '💡 秒懂範例'}</span>
@@ -250,11 +254,16 @@ export function renderDualStreamView(): void {
                 ? '<span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider">學術譯文 (繁體中文)</span>'
                 : ''
             }
-            <p class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${
+            <div class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${
               p.translatedText
-                ? escapeHtml(p.translatedText)
-                : '<span class="text-slate-500 italic">（點擊頂部翻譯按鈕生成譯文）</span>'
-            }</p>
+                ? `<p>${escapeHtml(p.translatedText)}</p>`
+                : `<div class="py-1">
+                    <button type="button" onclick="translateSingleParagraph(${idx})" class="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-xl transition active:scale-95">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                      <span>點擊一鍵 AI 翻譯此段</span>
+                    </button>
+                   </div>`
+            }</div>
           </div>
         </div>
 
@@ -505,4 +514,138 @@ Instead of performing a single attention function with $d_{\\text{model}}$-dimen
 
   renderDualStreamView();
   showToast('✨ 成功載入經典論文範例！點擊「查看秒懂範例」即可體驗！');
+}
+
+/**
+ * 一鍵 AI 全篇批次翻譯
+ */
+export async function translateAllParagraphs(): Promise<void> {
+  if (!currentDualPaperRecord || currentDualPaperRecord.paragraphs.length === 0) {
+    showToast('⚠️ 尚未載入文獻，請先上傳 PDF 或貼上論文段落！');
+    return;
+  }
+
+  const apiKey = StorageService.getGeminiApiKey();
+  if (!apiKey || !apiKey.trim()) {
+    (window as any).openGeminiApiKeyModal?.();
+    showToast('🔑 請先設定個人專屬 Gemini API Key，即可享受高速專業翻譯！');
+    return;
+  }
+
+  const domain =
+    (document.getElementById('pdfDomainSelect') as HTMLSelectElement | null)?.value ||
+    currentDualPaperRecord.domain ||
+    'cs_ai';
+
+  const btn = document.getElementById('pdfTranslateAllBtn') as HTMLButtonElement | null;
+  const summaryBtn = document.getElementById('pdfSummaryTranslateBtn') as HTMLButtonElement | null;
+  const origBtnText = btn ? btn.innerHTML : '';
+  const origSummaryText = summaryBtn ? summaryBtn.innerHTML : '';
+
+  const setLoading = (loading: boolean, text: string = '') => {
+    if (btn) {
+      btn.disabled = loading;
+      btn.innerHTML = loading
+        ? `<div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>${text}</span>`
+        : origBtnText;
+    }
+    if (summaryBtn) {
+      summaryBtn.disabled = loading;
+      summaryBtn.innerHTML = loading
+        ? `<div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>${text}</span>`
+        : origSummaryText;
+    }
+  };
+
+  setLoading(true, '準備翻譯...');
+
+  try {
+    const paras = currentDualPaperRecord.paragraphs;
+    const batchSize = 6;
+    const total = paras.length;
+    let completed = 0;
+
+    for (let i = 0; i < total; i += batchSize) {
+      const slice = paras.slice(i, i + batchSize);
+      setLoading(true, `翻譯中 (${completed}/${total} 段)...`);
+
+      const payload = slice.map((p) => ({
+        id: p.id,
+        originalText: p.originalText,
+        isHeading: p.type === 'heading',
+      }));
+
+      const results = await PaperTranslateService.translateParagraphBatch(
+        payload,
+        apiKey.trim(),
+        domain
+      );
+
+      results.forEach((res) => {
+        const target = paras.find((p) => p.id === res.id);
+        if (target && res.translatedText) {
+          target.translatedText = res.translatedText;
+        }
+      });
+
+      completed = Math.min(total, i + batchSize);
+      renderDualStreamView();
+    }
+
+    showToast('🎉 全篇雙語翻譯完成！');
+  } catch (err: any) {
+    console.error('全篇翻譯異常：', err);
+    showToast(`❌ 翻譯過程發生錯誤：${err.message || '請檢查 API Key 或網路'}`);
+  } finally {
+    setLoading(false);
+  }
+}
+
+/**
+ * 單獨翻譯或重新翻譯特定段落
+ */
+export async function translateSingleParagraph(idx: number): Promise<void> {
+  if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
+  const p = currentDualPaperRecord.paragraphs[idx];
+
+  const apiKey = StorageService.getGeminiApiKey();
+  if (!apiKey || !apiKey.trim()) {
+    (window as any).openGeminiApiKeyModal?.();
+    showToast('🔑 請先設定個人專屬 Gemini API Key！');
+    return;
+  }
+
+  const domain =
+    (document.getElementById('pdfDomainSelect') as HTMLSelectElement | null)?.value ||
+    currentDualPaperRecord.domain ||
+    'cs_ai';
+
+  showToast(`🌐 正在翻譯第 #${idx + 1} 段...`);
+
+  try {
+    const payload = [
+      {
+        id: p.id,
+        originalText: p.originalText,
+        isHeading: p.type === 'heading',
+      },
+    ];
+
+    const results = await PaperTranslateService.translateParagraphBatch(
+      payload,
+      apiKey.trim(),
+      domain
+    );
+
+    if (results.length > 0 && results[0].translatedText) {
+      p.translatedText = results[0].translatedText;
+      renderDualStreamView();
+      showToast(`✨ 第 #${idx + 1} 段翻譯成功！`);
+    } else {
+      throw new Error('未取得翻譯結果');
+    }
+  } catch (err: any) {
+    console.error('單段翻譯失敗：', err);
+    showToast(`❌ 翻譯失敗：${err.message || '請稍後重試'}`);
+  }
 }
