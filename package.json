@@ -1,0 +1,21 @@
+{
+  "name": "reseaver",
+  "version": "1.0.0",
+  "description": "> **專為研究生（碩士 / 博士）量身打造的全方位研究日常速記、咪挺救星與論文記憶 App**   > 隨手速記 · 錄音背景保活 · 雙引擎 AI 重點整理 · 數學公式論文膠囊 · 100% 用戶數據自主",
+  "main": "service-worker.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
+  }
+}

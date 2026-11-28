@@ -1,22 +1,36 @@
 import { PaperCapsule } from '../types';
-
-const STORAGE_KEY = 'reseaver_paper_capsules';
+import { StorageService } from './storageService';
 
 export const PaperService = {
   getStoredPapers(): PaperCapsule[] {
-    if (typeof window === 'undefined') return [];
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (!data) return [];
-    try {
-      return JSON.parse(data) as PaperCapsule[];
-    } catch {
-      return [];
-    }
+    return StorageService.getPapers();
   },
 
   savePapers(papers: PaperCapsule[]): void {
-    if (typeof window === 'undefined') return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(papers));
+    StorageService.savePapers(papers);
+  },
+
+  addPaper(paper: Omit<PaperCapsule, 'id' | 'createdAt' | 'reviewSchedule'>): PaperCapsule {
+    const list = this.getStoredPapers();
+    const newPaper: PaperCapsule = {
+      ...paper,
+      id: `paper-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      reviewSchedule: {
+        nextReviewDate: new Date().toISOString(),
+        intervalDays: 1,
+        repetitionCount: 0,
+        easeFactor: 2.5,
+      },
+    };
+    list.unshift(newPaper);
+    this.savePapers(list);
+    return newPaper;
+  },
+
+  deletePaper(id: string): void {
+    const list = this.getStoredPapers().filter((p) => p.id !== id);
+    this.savePapers(list);
   },
 
   /**
@@ -49,9 +63,146 @@ export const PaperService = {
     nextDate.setDate(nextDate.getDate() + schedule.intervalDays);
     schedule.nextReviewDate = nextDate.toISOString();
 
-    return {
+    const updated = {
       ...paper,
       reviewSchedule: schedule,
     };
+
+    const papers = this.getStoredPapers();
+    const idx = papers.findIndex((p) => p.id === paper.id);
+    if (idx >= 0) {
+      papers[idx] = updated;
+      this.savePapers(papers);
+    }
+
+    return updated;
+  },
+
+  /**
+   * 將 LaTeX 語法全面轉換為自然易讀的純文字數學表達
+   */
+  cleanLatexToReadableMath(text: string): string {
+    if (!text || typeof text !== 'string') return '';
+    let s = text;
+
+    s = s.replace(/\\(?:begin|end)\s*\{[a-zA-Z0-9*]+\}/g, '');
+    s = s
+      .replace(/\\left\s*\\([{}])/g, '$1')
+      .replace(/\\right\s*\\([{}])/g, '$1')
+      .replace(/\\left\s*([(\[{|.]|\\[{}])/g, '$1')
+      .replace(/\\right\s*([)\]}|.]|\\[{}])/g, '$1')
+      .replace(/\\left|\\right/g, '');
+
+    for (let i = 0; i < 5; i++) {
+      s = s.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '($1 / $2)');
+    }
+    s = s.replace(/\\frac\s*([a-zA-Z0-9])\s*([a-zA-Z0-9])/g, '($1 / $2)');
+
+    s = s.replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^{}]+)\}/g, '$1√($2)');
+    s = s.replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)');
+
+    for (let i = 0; i < 5; i++) {
+      s = s.replace(
+        /\\(?:text|mathrm|mathbf|mathit|mathsf|operatorname|mathcal|boldsymbol|bm|mathbb)\s*\{([^{}]+)\}/g,
+        '$1'
+      );
+    }
+    s = s.replace(
+      /\\(?:text|mathrm|mathbf|mathit|mathsf|operatorname|mathcal|boldsymbol|bm|mathbb)\s+([a-zA-Z0-9])/g,
+      '$1'
+    );
+
+    const greekMap: Record<string, string> = {
+      alpha: 'α',
+      beta: 'β',
+      gamma: 'γ',
+      Gamma: 'Γ',
+      delta: 'δ',
+      Delta: 'Δ',
+      epsilon: 'ε',
+      varepsilon: 'ε',
+      zeta: 'ζ',
+      eta: 'η',
+      theta: 'θ',
+      Theta: 'Θ',
+      iota: 'ι',
+      kappa: 'κ',
+      lambda: 'λ',
+      Lambda: 'Λ',
+      mu: 'μ',
+      nu: 'ν',
+      xi: 'ξ',
+      Xi: 'Ξ',
+      pi: 'π',
+      Pi: 'Π',
+      rho: 'ρ',
+      sigma: 'σ',
+      Sigma: 'Σ',
+      tau: 'τ',
+      upsilon: 'υ',
+      phi: 'φ',
+      Phi: 'Φ',
+      chi: 'χ',
+      psi: 'ψ',
+      Psi: 'Ψ',
+      omega: 'ω',
+      Omega: 'Ω',
+    };
+
+    for (const [k, v] of Object.entries(greekMap)) {
+      s = s.replace(new RegExp(`\\\\${k}\\b`, 'g'), v);
+    }
+
+    const symbolMap: Record<string, string> = {
+      times: '×',
+      cdot: '·',
+      div: '÷',
+      pm: '±',
+      mp: '∓',
+      le: '≤',
+      leq: '≤',
+      ge: '≥',
+      geq: '≥',
+      ne: '≠',
+      neq: '≠',
+      approx: '≈',
+      equiv: '≡',
+      in: '∈',
+      notin: '∉',
+      subset: '⊂',
+      subseteq: '⊆',
+      cap: '∩',
+      cup: '∪',
+      forall: '∀',
+      exists: '∃',
+      nabla: '∇',
+      partial: '∂',
+      infty: '∞',
+      sum: '∑',
+      prod: '∏',
+      int: '∫',
+      leftarrow: '←',
+      rightarrow: '→',
+      Leftarrow: '⇐',
+      Rightarrow: '⇒',
+      leftrightarrow: '↔',
+      iff: '⇔',
+      mapsto: '↦',
+      sim: '~',
+      perp: '⊥',
+      circ: '∘',
+      ldots: '...',
+      cdots: '...',
+      dots: '...',
+    };
+
+    for (const [k, v] of Object.entries(symbolMap)) {
+      s = s.replace(new RegExp(`\\\\${k}\\b`, 'g'), v);
+    }
+
+    s = s.replace(/\\([a-zA-Z]+)/g, '$1');
+    s = s.replace(/\$/g, '');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
   },
 };

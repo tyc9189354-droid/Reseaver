@@ -14,7 +14,7 @@ export interface WeeklyReportSections {
   blockers: string[];
   discussionPoints: string[];
   nextSteps: string[];
-  adminTasks?: string[]; // 實驗室行政與專案進度 (NEW)
+  adminTasks?: string[]; // 實驗室行政與專案進度
 }
 
 export interface WeeklyReport {
@@ -50,6 +50,26 @@ export interface MeetingItem {
   updatedAt?: string;     // 最後更新時間戳記 (ISO 8601)
   description?: string;
   color?: string;         // 標籤顏色
+}
+
+// --- 咪挺速記、錄音與會議紀錄 ---
+export interface MeetingSummaryData {
+  decisions: string;
+  feedback: string;
+  actionItems: string;
+  nextMilestone: string;
+}
+
+export interface MeetingMinuteRecord {
+  id: string;
+  title: string;
+  dateTime: string;
+  attendees: string;
+  notes: string;
+  durationText?: string;
+  summary?: MeetingSummaryData;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 // --- PaperCapsule (論文膠囊) ---
@@ -115,10 +135,17 @@ export interface AdminSopItem {
   updatedAt: string;
 }
 
-// ==========================================
-// --- PDFMathTranslate Dual-Mode & Concept Example (論文雙語精讀與範例解析) ---
-// ==========================================
+// --- 常用行政速查 Snippet ---
+export interface AdminSnippetItem {
+  id: string;
+  label: string;
+  value: string;
+  display?: string;
+  desc?: string;
+  text?: string;
+}
 
+// --- PDFMathTranslate Dual-Mode & Concept Example (論文雙語精讀與範例解析) ---
 export interface ConceptExampleCapsule {
   conceptName: string;          // 核心概念/演算法名稱 (如 Multi-Head Attention)
   analogy: string;              // 通俗生活化比喻
@@ -169,3 +196,28 @@ export interface PaperTranslationRecord {
   keyTerms: { en: string; zh: string }[]; // 術語對照表
 }
 
+// --- 跨裝置同步 (P2P / Gist / Google Drive) ---
+export interface ReseaverSyncPayload {
+  version: string;
+  timestamp: string;
+  logs: LogEntry[];
+  meetings: MeetingItem[];
+  activeMeetingId?: string | null;
+  papers: PaperCapsule[];
+  labLogs: LabLogEntry[];
+  adminSops?: AdminSopItem[];
+  minutes?: MeetingMinuteRecord[];
+}
+
+// --- 使用者帳號與 SSO ---
+export interface UserAccount {
+  passwordHash?: string;
+  provider: 'local' | 'google';
+  name?: string;
+  email?: string;
+  picture?: string;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export type UserAccountsMap = Record<string, UserAccount>;

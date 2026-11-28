@@ -323,3 +323,90 @@ export const PaperExportHelper = {
     return lines.join('\n');
   }
 };
+
+/**
+ * 模組 6: 本地演算法識別與段落結構解析
+ */
+export function detectConceptsFromText(text: string): string[] {
+  const concepts: string[] = [];
+  const matchers = [
+    'Self-Attention',
+    'Multi-Head Attention',
+    'Scaled Dot-Product',
+    'Positional Encoding',
+    'Layer Normalization',
+    'Residual Connection',
+    'Feed-Forward Network',
+    'Cross-Entropy',
+    'Gradient Clipping',
+    'Dropout',
+    'Softmax',
+    'Backpropagation',
+    'Query Key Value',
+  ];
+  matchers.forEach((m) => {
+    if (new RegExp('\\b' + m + '\\b', 'i').test(text)) {
+      concepts.push(m);
+    }
+  });
+  return concepts;
+}
+
+export function parseRawTextToParagraphs(rawText: string, _title = '文獻'): DualParagraph[] {
+  const blocks = rawText
+    .split(/\n\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return blocks.map((b, idx) => {
+    const isHeading =
+      b.length < 80 &&
+      /^(?:[0-9IVX]+\.?\s+|Abstract|Introduction|Method|Background|Approach|Experiments|Results|Discussion|Conclusion|Related Work)/i.test(
+        b
+      );
+    const isCaption = /^(?:Figure|Fig\.|Table)\s+[0-9]+/i.test(b);
+    const hasMath = /(\$[^\$]+\$|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\frac|\\sum|\\nabla)/.test(b);
+
+    return {
+      id: `para-${idx + 1}`,
+      order: idx + 1,
+      type: isHeading ? 'heading' : isCaption ? 'caption' : 'paragraph',
+      originalText: b,
+      translatedText: '',
+      hasMath: hasMath,
+      detectedConcepts: detectConceptsFromText(b),
+      exampleCapsule: null,
+    };
+  });
+}
+
+export function generateLocalToyExample(concept: string, _context?: string): ConceptExampleCapsule {
+  return {
+    conceptName: concept || 'Scaled Dot-Product Attention',
+    analogy: '就像在圖書館找書：Q 是心中的關鍵字，K 是每本書的書脊條碼，點積計算相關度得分，最後依權重抓取書本精華內容 V！',
+    toyExample: {
+      title: `${concept || '注意力矩陣'}極簡數值計算推演`,
+      steps: [
+        '1. 給定查詢矩陣 $Q = \\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}$ 與鍵矩陣 $K = \\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}$，設定 $d_k = 2$。',
+        '2. 計算相似度得分 $QK^T = \\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$。',
+        '3. 除以縮放係數 $\\sqrt{d_k} = \\sqrt{2} \\approx 1.414$，得到縮放分數矩陣。',
+        '4. 經過 Softmax 歸一化後與數值矩陣 $V$ 相乘，得到融合上下文語義的特徵表徵！',
+      ],
+      resultSummary: '縮放點積機制有效解決了維度過大時點積數值膨脹、導致 Softmax 梯度飽和的難題！',
+    },
+    codeSnippet: {
+      language: 'python',
+      code: `import torch\nimport math\n\ndef scaled_dot_product_attention(q, k, v):\n    d_k = q.size(-1)\n    scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(d_k)\n    attn_weights = torch.softmax(scores, dim=-1)\n    return torch.matmul(attn_weights, v), attn_weights`,
+      explanation: '使用 PyTorch 5 行純向量化計算，保證極致效能並完全契合論文數學公式。',
+    },
+  };
+}
+
+export const PaperTranslateService = {
+  parseRawTextToParagraphs,
+  detectConceptsFromText,
+  generateLocalToyExample,
+  translateParagraphBatch: BilingualTranslationService.translateParagraphBatch,
+  generateConceptExample: ConceptExampleSynthesizer.generateConceptExample,
+  exportToMarkdown: PaperExportHelper.exportToMarkdown,
+};

@@ -15,6 +15,16 @@ yarn-error.log*
 .tmp/
 temp/
 
+# Node & Build artifacts
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+*.legacy_backup
+*.bak
+
+
 # IDE & Editor Configs
 .vscode/
 .idea/
