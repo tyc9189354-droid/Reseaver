@@ -59,6 +59,12 @@
 - 📥 **雙向聯動**：支援「一鍵複製完整摘要」、「一鍵將待辦與指導建議匯入咪挺週報（自動對齊研究與行政板塊）」及儲存歷史場次。
 
 ### 4. 論文膠囊 — 不限來源 AI 萃取與 KaTeX 數學公式
+- 🌟 **PDF 雙語精讀 & 秒懂範例解析 (借鑑 PDFMathTranslate 雙軌架構)** *(NEW)*：
+  - **佈局感知與雙欄重組 (Layout-Aware Reading Order)**：純瀏覽器端透過 `pdf.js` 精準析取雙欄 PDF 排版，自動消除跨行連字號（De-hyphenation），重構自然流暢的閱讀語句。
+  - **LaTeX 數學公式守恆 (Formula Masking)**：借鑑 PDFMathTranslate 專案之精髓，行內與行間公式遮罩隔離，防禦 AI 誤改數學符號，翻譯後交由 **KaTeX** 即時精美渲染。
+  - **圖表 Caption 分離**：圖表與表格數據結構完整保留，僅對說明文字進行雙語對照。
+  - **核心概念秒懂範例 (Toy Example & Analogy)**：一鍵為晦澀演算法生成「💡 生活化通俗比喻」、「🔢 一步步數值計算推演」與「💻 5 行極簡 Python/PyTorch 程式碼」。
+  - **Dual-Mode 雙語對齊排版**：支援左右雙欄精準對照、上下折疊及純繁中模式，支援一鍵匯出 Markdown 與轉入論文膠囊。
 - ⚡ **通用來源 AI 智能萃取（不限於 arXiv）**：
   - 貼上任意來源：arXiv 網址/ID、DOI、頂級研討會（CVPR, ICLR, NeurIPS 等）、論文 Abstract 摘要文字或 Google Scholar BibTeX。
   - AI 自動分析並秒速填滿：標題、作者、年份會議、🎯 核心問題、⚙️ 創新方法、📈 關鍵成果、⚠️ 研究局限。

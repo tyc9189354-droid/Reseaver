@@ -114,3 +114,58 @@ export interface AdminSopItem {
   checkedSteps?: number[]; // 已勾選完成之步驟索引
   updatedAt: string;
 }
+
+// ==========================================
+// --- PDFMathTranslate Dual-Mode & Concept Example (論文雙語精讀與範例解析) ---
+// ==========================================
+
+export interface ConceptExampleCapsule {
+  conceptName: string;          // 核心概念/演算法名稱 (如 Multi-Head Attention)
+  analogy: string;              // 通俗生活化比喻
+  toyExample: {
+    title: string;              // 範例情境 (如 2 個字詞的注意力權重推演)
+    steps: string[];            // 一步步數值計算/流程 (支援 KaTeX 公式)
+    resultSummary: string;      // 結論小結
+  };
+  codeSnippet?: {
+    language: string;           // 如 'python'
+    code: string;               // 5~10 行極簡示意代碼
+    explanation?: string;       // 代碼關鍵解說
+  };
+}
+
+export interface ExtractedMedia {
+  id: string;
+  type: 'figure' | 'table';
+  label: string;                // 如 'Figure 1', 'Table 2'
+  originalCaption: string;      // 原文說明文字
+  translatedCaption?: string;   // 譯文說明文字
+  pageIndex: number;
+  imageDataUrl?: string;        // 提取的截圖 DataURL (可選)
+}
+
+export interface DualParagraph {
+  id: string;
+  order: number;
+  type: 'heading' | 'paragraph' | 'equation' | 'caption';
+  originalText: string;
+  translatedText: string;
+  hasMath: boolean;
+  mathFormulas?: string[];      // 提取並保護的公式陣列
+  detectedConcepts?: string[];  // 識別出的核心概念/術語
+  exampleCapsule?: ConceptExampleCapsule; // AI 生成的秒懂範例卡
+  mediaAnchorId?: string;       // 關聯的圖表 ID
+}
+
+export interface PaperTranslationRecord {
+  id: string;
+  filename: string;
+  title: string;
+  totalPages: number;
+  createdAt: string;            // ISO 8601
+  domain: string;               // 領域 (如 'cs_ai', 'biomed', 'general')
+  paragraphs: DualParagraph[];  // 雙語對齊段落陣列
+  mediaList: ExtractedMedia[];  // 提取的圖表清單
+  keyTerms: { en: string; zh: string }[]; // 術語對照表
+}
+

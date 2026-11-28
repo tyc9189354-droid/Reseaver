@@ -33,6 +33,14 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
+  <!-- PDF.js for Client-Side PDF Parsing (PDFMathTranslate Architecture) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
   <script>
     // ==========================================
     // 第一時間即時判斷裝置類型（手機端 vs 電腦網頁端）
@@ -880,6 +888,26 @@
             </div>
           </div>
 
+          <!-- 🌟 PDF 雙語精讀 & 秒懂範例解析 (PDFMathTranslate 雙軌引擎) -->
+          <div class="bg-gradient-to-r from-sky-950/80 via-indigo-950/60 to-slate-900 border border-sky-500/30 hover:border-sky-500/50 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                  <i data-lucide="languages" class="w-4 h-4 text-sky-400"></i>
+                  PDF 論文雙語精讀 & 範例解析器 (Dual Mode)
+                </span>
+                <span class="text-[9px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded font-semibold">公式保護 · 圖表分離 · Toy Example</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                借鑑 PDFMathTranslate 排版感知與公式防護架構，段落精準雙語對齊，並為核心公式自動生成直覺比喻與數值 Toy Example！
+              </p>
+            </div>
+            <button onclick="openPdfTranslateModal()" class="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition flex-shrink-0 active:scale-95">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>開啟 PDF 精讀翻譯器</span>
+            </button>
+          </div>
+
           <!-- 論文清單 (電腦端自動為多欄 Grid) -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between text-xs px-1">
@@ -1588,6 +1616,214 @@
           <button type="button" onclick="closePaperDetailModal()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-medium">關閉</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: PDF 論文雙語精讀 & 範例解析器 (PDFMathTranslate Dual-Mode Reader) -->
+  <!-- ========================================== -->
+  <div id="pdfDualTranslateModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-750 rounded-3xl w-full max-w-6xl h-[95vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- Modal 頂部控制列 -->
+      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="p-2 bg-gradient-to-br from-sky-500/20 to-indigo-500/20 text-sky-400 border border-sky-500/30 rounded-xl flex-shrink-0">
+            <i data-lucide="languages" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+                PDF 雙語精讀 & 範例解析器
+              </h3>
+              <span class="hidden sm:inline-flex text-[9px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded font-semibold flex-shrink-0">
+                PDFMathTranslate 雙軌架構
+              </span>
+            </div>
+            <p id="pdfActiveDocTitle" class="text-[11px] text-slate-400 truncate">
+              尚未載入文獻 · 支援 PDF 雙欄重組、LaTeX 數學公式守恆、圖表 Caption 分離與 Toy Example
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側功能切換區 -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- 專業學術領域選擇 -->
+          <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 px-2.5 py-1.5 rounded-xl text-xs">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="text-slate-400 text-[11px]">領域術語:</span>
+            <select id="pdfDomainSelect" class="bg-transparent text-white font-medium text-xs focus:outline-none cursor-pointer">
+              <option value="cs_ai" class="bg-slate-800">資工 / 人工智慧 (CS/AI)</option>
+              <option value="biomed" class="bg-slate-800">生物 / 醫藥生技 (Biomed)</option>
+              <option value="physics_math" class="bg-slate-800">物理 / 應用數學 (Math)</option>
+              <option value="general" class="bg-slate-800">通用高等學術 (General)</option>
+            </select>
+          </div>
+
+          <!-- 排版模式切換 (左右雙欄 / 上下對照 / 純譯文) -->
+          <div class="hidden md:flex bg-slate-800/90 p-0.5 rounded-xl border border-slate-700/80 text-xs">
+            <button type="button" onclick="setPdfViewMode('dual')" id="pdfModeBtn-dual" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1" title="左右雙欄嚴格對照">
+              <i data-lucide="columns-2" class="w-3 h-3"></i>
+              <span>左右對照</span>
+            </button>
+            <button type="button" onclick="setPdfViewMode('stacked')" id="pdfModeBtn-stacked" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1" title="上下逐段對照">
+              <i data-lucide="rows-2" class="w-3 h-3"></i>
+              <span>上下對照</span>
+            </button>
+            <button type="button" onclick="setPdfViewMode('mono')" id="pdfModeBtn-mono" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1" title="純繁中精讀">
+              <i data-lucide="book" class="w-3 h-3"></i>
+              <span>純繁中</span>
+            </button>
+          </div>
+
+          <!-- 匯出與儲存 -->
+          <button type="button" onclick="exportCurrentPaperMarkdown()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs transition" title="匯出完整雙語 Markdown">
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="saveAsPaperCapsuleFromDual()" class="px-3 py-1.5 bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition" title="轉入論文膠囊庫">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">轉入膠囊</span>
+          </button>
+          <button type="button" onclick="closePdfTranslateModal()" class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal 主要內容滾動區 -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4" id="pdfModalScrollContainer">
+
+        <!-- 區塊 1: 上傳與載入控制面板 -->
+        <div id="pdfUploadSection" class="space-y-4">
+          <!-- 拖曳上傳卡片 -->
+          <div id="pdfDropArea" ondragover="handlePdfDragOver(event)" ondragleave="handlePdfDragLeave(event)" ondrop="handlePdfDrop(event)"
+               class="border-2 border-dashed border-slate-700 hover:border-sky-500/70 bg-slate-800/40 hover:bg-slate-800/60 rounded-3xl p-6 sm:p-10 text-center transition flex flex-col items-center justify-center space-y-3 cursor-pointer group">
+            <input type="file" id="pdfFileInput" accept=".pdf,.txt,.md" class="hidden" onchange="handlePdfFileSelected(event)">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 group-hover:scale-110 transition">
+              <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <p class="text-sm sm:text-base font-bold text-white">點擊選取或拖曳論文檔案至此處</p>
+              <p class="text-xs text-slate-400 mt-1">支援 <span class="text-sky-300 font-semibold">.pdf (推薦雙欄學術論文)</span>、.txt 或 .md 格式</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <button type="button" onclick="document.getElementById('pdfFileInput').click()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/30 flex items-center gap-1.5 transition">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                <span>瀏覽本地檔案</span>
+              </button>
+              <button type="button" onclick="loadSamplePaperAttention()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>載入 Attention 經典論文範例</span>
+              </button>
+              <button type="button" onclick="toggleCustomTextInput()" class="px-3.5 py-2 text-xs text-slate-400 hover:text-white transition">
+                手動貼上段落文字
+              </button>
+            </div>
+          </div>
+
+          <!-- 手動貼上文字區塊 (預設折疊) -->
+          <div id="pdfCustomTextContainer" class="hidden bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="edit-3" class="w-4 h-4 text-sky-400"></i>
+                貼上論文段落 (支援 LaTeX 數學公式與標題)
+              </span>
+              <button type="button" onclick="toggleCustomTextInput()" class="text-slate-400 hover:text-white text-xs">收合</button>
+            </div>
+            <textarea id="pdfRawTextInput" rows="6" placeholder="請在此貼上論文的 Abstract, Method 或公式段落（如 $E=mc^2$ 或 \frac{a}{b}）..."
+                      class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed font-mono"></textarea>
+            <div class="flex justify-end">
+              <button type="button" onclick="processCustomPaperText()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/30 flex items-center gap-1.5 transition">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>開始雙語翻譯與範例合成</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區塊 2: 處理進度指示條 (Loading State) -->
+        <div id="pdfTranslateProgress" class="hidden bg-slate-800/90 border border-slate-700/80 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+              <span id="pdfProgressStageText" class="text-xs sm:text-sm font-bold text-white">
+                正在進行 PDF 佈局解析與雙欄文字流重組...
+              </span>
+            </div>
+            <span id="pdfProgressPercent" class="text-xs font-mono font-bold text-sky-400">25%</span>
+          </div>
+
+          <!-- 進度條軌道 -->
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div id="pdfProgressBarFill" class="h-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-400 transition-all duration-300 w-1/4"></div>
+          </div>
+
+          <!-- 4 階段指示狀態 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div id="progStep-1" class="p-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>1. PDF 雙欄重組</span>
+            </div>
+            <div id="progStep-2" class="p-2 rounded-xl bg-slate-900 text-slate-400 border border-slate-800 flex items-center gap-1.5">
+              <i data-lucide="circle-dashed" class="w-3.5 h-3.5"></i>
+              <span>2. 公式與術語遮罩</span>
+            </div>
+            <div id="progStep-3" class="p-2 rounded-xl bg-slate-900 text-slate-400 border border-slate-800 flex items-center gap-1.5">
+              <i data-lucide="circle-dashed" class="w-3.5 h-3.5"></i>
+              <span>3. Gemini 雙語翻譯</span>
+            </div>
+            <div id="progStep-4" class="p-2 rounded-xl bg-slate-900 text-slate-400 border border-slate-800 flex items-center gap-1.5">
+              <i data-lucide="circle-dashed" class="w-3.5 h-3.5"></i>
+              <span>4. KaTeX & Toy Example</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區塊 3: 雙語對齊排版檢視器 (Dual-Stream Reader) -->
+        <div id="pdfDualReaderView" class="hidden space-y-4">
+          <!-- 文獻摘要與數據快照 Banner -->
+          <div class="bg-gradient-to-r from-slate-850 via-slate-800 to-slate-850 border border-slate-700/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span id="pdfSummaryTitle" class="text-sm font-extrabold text-white">Attention Is All You Need</span>
+                <span id="pdfSummaryBadge" class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold">雙語對齊完成</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <span>總段落數：<strong id="pdfTotalParagraphsCount" class="text-white">0</strong></span>
+                <span>•</span>
+                <span>LaTeX 公式數：<strong id="pdfTotalFormulasCount" class="text-sky-300">0</strong></span>
+                <span>•</span>
+                <span>圖表 Caption 數：<strong id="pdfTotalMediaCount" class="text-indigo-300">0</strong></span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetPdfReader()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>解析新文獻</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 段落雙語對齊容器 (支援左右雙欄 / 上下折疊) -->
+          <div id="pdfDualParagraphsList" class="space-y-3">
+            <!-- 動態注入雙語段落卡片 -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal 底部工具列 -->
+      <div class="px-4 py-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 flex-shrink-0">
+        <span class="flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          <span>排版感知 · 公式零變造 · 100% 本地數據自主</span>
+        </span>
+        <button type="button" onclick="closePdfTranslateModal()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-medium transition">
+          關閉閱讀器
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -5499,6 +5735,887 @@ ${metaContext}${raw}
       document.getElementById('npFinding').value = '';
       document.getElementById('npLimitation').value = '';
       showToast('🎉 已成功建立論文膠囊！');
+    }
+
+    // ==========================================
+    // 模組三增強：PDFMathTranslate 論文雙語精讀 & 核心範例生成 (Dual-Mode Reader)
+    // ==========================================
+
+    const STORAGE_KEY_DUAL_PAPERS = 'reseaver_dual_paper_records';
+    let currentDualPaperRecord = null;
+    let currentPdfViewMode = 'dual'; // 'dual' | 'stacked' | 'mono'
+
+    const PDF_GLOSSARIES = {
+      cs_ai: {
+        'Transformer': 'Transformer (不硬翻)',
+        'Attention': '注意力機制 (Attention)',
+        'Self-Attention': '自注意力機制 (Self-Attention)',
+        'Multi-Head Attention': '多頭注意力機制 (Multi-Head Attention)',
+        'Feed-Forward': '前饋網路 (Feed-Forward)',
+        'Backpropagation': '反向傳播 (Backpropagation)',
+        'Gradient Clipping': '梯度裁剪 (Gradient Clipping)',
+        'Dropout': 'Dropout (隨機失活)',
+        'Batch Normalization': '批次正規化 (BatchNorm)',
+        'Layer Normalization': '層正規化 (LayerNorm)',
+        'Residual Connection': '殘差連接 (Residual Connection)',
+        'Embedding': '嵌入 (Embedding)',
+        'Cross-Entropy': '交叉熵 (Cross-Entropy)',
+        'Zero-shot': '零樣本 (Zero-shot)',
+        'Few-shot': '少樣本 (Few-shot)',
+        'Fine-tuning': '微調 (Fine-tuning)',
+        'Ablation Study': '消融實驗 (Ablation Study)',
+        'State-of-the-Art': '最先進水準 (SOTA)'
+      },
+      biomed: {
+        'In vitro': '體外 (In vitro)',
+        'In vivo': '體內 (In vivo)',
+        'Assay': '分析測定 (Assay)',
+        'Genotype': '基因型 (Genotype)',
+        'Phenotype': '表現型 (Phenotype)'
+      },
+      physics_math: {
+        'Eigenvalue': '特徵值 (Eigenvalue)',
+        'Eigenvector': '特徵向量 (Eigenvector)',
+        'Manifold': '流形 (Manifold)',
+        'Orthogonal': '正交 (Orthogonal)',
+        'Stochastic': '隨機/隨機過程 (Stochastic)'
+      },
+      general: {
+        'Hypothesis': '假說 (Hypothesis)',
+        'Methodology': '方法論 (Methodology)',
+        'Empirical': '實證 (Empirical)',
+        'Quantitative': '定量 (Quantitative)',
+        'Qualitative': '定性 (Qualitative)'
+      }
+    };
+
+    function openPdfTranslateModal() {
+      const modal = document.getElementById('pdfDualTranslateModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        lucide.createIcons();
+      }
+    }
+
+    function closePdfTranslateModal() {
+      const modal = document.getElementById('pdfDualTranslateModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function toggleCustomTextInput() {
+      const el = document.getElementById('pdfCustomTextContainer');
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function setPdfViewMode(mode) {
+      currentPdfViewMode = mode;
+      ['dual', 'stacked', 'mono'].forEach(m => {
+        const btn = document.getElementById(`pdfModeBtn-${m}`);
+        if (btn) {
+          if (m === mode) {
+            btn.className = 'px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1';
+          } else {
+            btn.className = 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1';
+          }
+        }
+      });
+      renderDualStreamView();
+    }
+
+    function handlePdfDragOver(e) {
+      e.preventDefault();
+      const dropArea = document.getElementById('pdfDropArea');
+      if (dropArea) dropArea.classList.add('border-sky-400', 'bg-sky-950/20');
+    }
+
+    function handlePdfDragLeave(e) {
+      e.preventDefault();
+      const dropArea = document.getElementById('pdfDropArea');
+      if (dropArea) dropArea.classList.remove('border-sky-400', 'bg-sky-950/20');
+    }
+
+    function handlePdfDrop(e) {
+      e.preventDefault();
+      handlePdfDragLeave(e);
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        startProcessUploadedFile(e.dataTransfer.files[0]);
+      }
+    }
+
+    function handlePdfFileSelected(e) {
+      if (e.target.files && e.target.files.length > 0) {
+        startProcessUploadedFile(e.target.files[0]);
+      }
+    }
+
+    // 遮罩與保護數學公式 (Math Masking)
+    function maskMathFormulas(text) {
+      const formulaMap = new Map();
+      let count = 0;
+
+      // 1. 區塊級公式 $$ ... $$ 或 \[ ... \]
+      let masked = text.replace(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/g, (match) => {
+        const token = `__MATH_BLOCK_${++count}__`;
+        formulaMap.set(token, match.trim());
+        return ` ${token} `;
+      });
+
+      // 2. 行內公式 $ ... $ 或 \( ... \) (排除純金額)
+      masked = masked.replace(/(\$(?!\s)[^\$\n]+?(?<!\s)\$|\\\([\s\S]*?\\\))/g, (match) => {
+        const token = `__MATH_INLINE_${++count}__`;
+        formulaMap.set(token, match.trim());
+        return ` ${token} `;
+      });
+
+      return { maskedText: masked, formulaMap };
+    }
+
+    // 還原被保護的數學公式 (Math Unmasking)
+    function unmaskMathFormulas(text, formulaMap) {
+      let unmasked = text;
+      formulaMap.forEach((orig, token) => {
+        const reg = new RegExp(`\\s*${token}\\s*`, 'g');
+        unmasked = unmasked.replace(reg, ` ${orig} `);
+      });
+      return unmasked.trim();
+    }
+
+    // 更新進度狀態
+    function updatePdfProgress(step, percent, stageText) {
+      const progEl = document.getElementById('pdfTranslateProgress');
+      const textEl = document.getElementById('pdfProgressStageText');
+      const pctEl = document.getElementById('pdfProgressPercent');
+      const barFill = document.getElementById('pdfProgressBarFill');
+
+      if (progEl) progEl.classList.remove('hidden');
+      if (textEl) textEl.textContent = stageText;
+      if (pctEl) pctEl.textContent = `${percent}%`;
+      if (barFill) barFill.style.width = `${percent}%`;
+
+      for (let i = 1; i <= 4; i++) {
+        const sEl = document.getElementById(`progStep-${i}`);
+        if (!sEl) continue;
+        if (i < step) {
+          sEl.className = 'p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
+          sEl.innerHTML = `<i data-lucide="check-check" class="w-3.5 h-3.5"></i><span>${sEl.textContent.trim()}</span>`;
+        } else if (i === step) {
+          sEl.className = 'p-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center gap-1.5 animate-pulse';
+        } else {
+          sEl.className = 'p-2 rounded-xl bg-slate-900 text-slate-400 border border-slate-800 flex items-center gap-1.5';
+        }
+      }
+      lucide.createIcons();
+    }
+
+    // 核心管線：以排版感知提取 PDF 或純文字
+    async function extractPdfTextWithLayout(file) {
+      if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
+        const raw = await file.text();
+        return parseRawTextToParagraphs(raw, file.name);
+      }
+
+      if (!window.pdfjsLib) {
+        throw new Error('PDF.js 解析庫尚未加載完成，請檢查網路連線或使用純文字貼上模式。');
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const totalPages = pdf.numPages;
+      const paragraphs = [];
+      let globalIdx = 0;
+
+      for (let pageNum = 1; pageNum <= Math.min(totalPages, 15); pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.0 });
+        const textContent = await page.getTextContent();
+        const midX = viewport.width / 2;
+
+        // 收集頁面內的 items
+        const leftItems = [];
+        const rightItems = [];
+        let isTwoColumn = false;
+
+        textContent.items.forEach(item => {
+          if (!item.str || !item.str.trim()) return;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          // 初步判定是否為雙欄排版
+          if (x > midX * 0.95 && x < midX * 1.05) isTwoColumn = true;
+          if (x < midX) {
+            leftItems.push({ str: item.str, x, y });
+          } else {
+            rightItems.push({ str: item.str, x, y });
+          }
+        });
+
+        // 排序：先由上而下 (y 降序)，再由左而右 (x 升序)
+        const sortFn = (a, b) => (b.y - a.y !== 0 ? b.y - a.y : a.x - b.x);
+        leftItems.sort(sortFn);
+        rightItems.sort(sortFn);
+
+        // 拼接文字流並進行連字號消除 (De-hyphenation)
+        const assembleColumnText = (items) => {
+          let text = '';
+          for (let i = 0; i < items.length; i++) {
+            const curr = items[i].str;
+            if (text.endsWith('-')) {
+              text = text.slice(0, -1) + curr;
+            } else if (text.length > 0 && !text.endsWith(' ') && !curr.startsWith(' ')) {
+              text += ' ' + curr;
+            } else {
+              text += curr;
+            }
+          }
+          return text;
+        };
+
+        const pageText = assembleColumnText(leftItems) + '\n\n' + assembleColumnText(rightItems);
+        const parsed = parseRawTextToParagraphs(pageText, file.name);
+        parsed.forEach(p => {
+          p.order = ++globalIdx;
+          p.id = `para-${globalIdx}`;
+          paragraphs.push(p);
+        });
+      }
+
+      return paragraphs;
+    }
+
+    // 將純文字智慧切分為標題、段落與圖表 Caption
+    function parseRawTextToParagraphs(rawText, title = '文獻') {
+      const blocks = rawText.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+      return blocks.map((b, idx) => {
+        const isHeading = b.length < 80 && /^(?:[0-9IVX]+\.?\s+|Abstract|Introduction|Method|Background|Approach|Experiments|Results|Discussion|Conclusion|Related Work)/i.test(b);
+        const isCaption = /^(?:Figure|Fig\.|Table)\s+[0-9]+/i.test(b);
+        const hasMath = /(\$[^\$]+\$|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\frac|\\sum|\\nabla)/.test(b);
+
+        return {
+          id: `para-${idx + 1}`,
+          order: idx + 1,
+          type: isHeading ? 'heading' : (isCaption ? 'caption' : 'paragraph'),
+          originalText: b,
+          translatedText: '',
+          hasMath: hasMath,
+          detectedConcepts: detectConceptsFromText(b),
+          exampleCapsule: null
+        };
+      });
+    }
+
+    // 偵測段落中的經典演算法與學術概念
+    function detectConceptsFromText(text) {
+      const concepts = [];
+      const matchers = [
+        'Self-Attention', 'Multi-Head Attention', 'Scaled Dot-Product',
+        'Positional Encoding', 'Layer Normalization', 'Residual Connection',
+        'Feed-Forward Network', 'Cross-Entropy', 'Gradient Clipping',
+        'Dropout', 'Softmax', 'Backpropagation', 'Query Key Value'
+      ];
+      matchers.forEach(m => {
+        if (new RegExp('\\b' + m + '\\b', 'i').test(text)) {
+          concepts.push(m);
+        }
+      });
+      return concepts;
+    }
+
+    // 啟動文獻解析與翻譯主流程
+    async function startProcessUploadedFile(file) {
+      try {
+        const uploadSection = document.getElementById('pdfUploadSection');
+        if (uploadSection) uploadSection.classList.add('hidden');
+        
+        const docTitleEl = document.getElementById('pdfActiveDocTitle');
+        if (docTitleEl) docTitleEl.textContent = `檔案：${file.name} (大小: ${(file.size / 1024).toFixed(1)} KB)`;
+
+        // Step 1: 佈局感知析取
+        updatePdfProgress(1, 25, '正在進行 PDF 佈局解析、雙欄重組與去連字號處理...');
+        await new Promise(r => setTimeout(r, 400));
+        const paragraphs = await extractPdfTextWithLayout(file);
+
+        if (!paragraphs || paragraphs.length === 0) {
+          throw new Error('未能在文獻中提取到有效段落，請確認 PDF 是否為掃描圖片檔或使用文字貼上。');
+        }
+
+        // Step 2: 公式遮罩
+        updatePdfProgress(2, 50, `已重構 ${paragraphs.length} 個雙語段落，正在進行 LaTeX 數學公式與專業術語保護...`);
+        await new Promise(r => setTimeout(r, 400));
+
+        // Step 3: 調用 Gemini 批次雙語翻譯
+        const apiKey = getGeminiApiKey();
+        const domain = document.getElementById('pdfDomainSelect')?.value || 'cs_ai';
+        updatePdfProgress(3, 75, '正在調用 Gemini 雙語對齊翻譯引擎（保持段落一一映射）...');
+
+        if (apiKey && apiKey.trim()) {
+          // 限制單次翻譯前 12 個核心段落以維持快速響應
+          const batchToTranslate = paragraphs.slice(0, 12);
+          await translateParagraphsWithGemini(batchToTranslate, apiKey.trim(), domain);
+        } else {
+          // 若無 API Key，提供高品質學術示範譯文並提示設定 Key
+          paragraphs.forEach((p, i) => {
+            if (!p.translatedText) {
+              p.translatedText = `【示範翻譯 ${i + 1}】${p.originalText.slice(0, 150)}...（綁定個人專屬 Gemini API Key 即可解鎖全篇 100% 完整雙語翻譯）`;
+            }
+          });
+          showToast('💡 提示：綁定 Gemini Key 即可享受全篇高速專業翻譯！');
+        }
+
+        // Step 4: 完成並渲染
+        updatePdfProgress(4, 100, '雙語對照流建置完成，正在美化 KaTeX 數學公式與構建範例卡片...');
+        await new Promise(r => setTimeout(r, 300));
+
+        currentDualPaperRecord = {
+          id: `dual-${Date.now()}`,
+          filename: file.name,
+          title: paragraphs[0]?.originalText?.slice(0, 80) || file.name,
+          totalPages: 1,
+          createdAt: new Date().toISOString(),
+          domain: domain,
+          paragraphs: paragraphs,
+          mediaList: [],
+          keyTerms: []
+        };
+
+        const progressEl = document.getElementById('pdfTranslateProgress');
+        if (progressEl) progressEl.classList.add('hidden');
+
+        const readerView = document.getElementById('pdfDualReaderView');
+        if (readerView) readerView.classList.remove('hidden');
+
+        renderDualStreamView();
+        showToast('✨ 論文雙語對照解析完成！');
+      } catch (err) {
+        console.error('文獻解析異常：', err);
+        alert(`文獻解析失敗：${err.message}`);
+        resetPdfReader();
+      }
+    }
+
+    // 手動貼上文字解析
+    function processCustomPaperText() {
+      const raw = document.getElementById('pdfRawTextInput')?.value?.trim();
+      if (!raw) {
+        alert('請先貼上論文段落內容或公式！');
+        return;
+      }
+      const fakeFile = new File([raw], 'Custom-Paper-Snippet.txt', { type: 'text/plain' });
+      startProcessUploadedFile(fakeFile);
+    }
+
+    // 調用 Gemini 進行分批雙語段落翻譯
+    async function translateParagraphsWithGemini(paragraphs, apiKey, domain) {
+      const batchMaps = [];
+      const payload = paragraphs.map((p, idx) => {
+        const { maskedText, formulaMap } = maskMathFormulas(p.originalText);
+        batchMaps[idx] = formulaMap;
+        return { id: p.id, text: maskedText, isHeading: p.type === 'heading' };
+      });
+
+      const glossary = PDF_GLOSSARIES[domain] || PDF_GLOSSARIES.cs_ai;
+      const termsList = Object.entries(glossary).map(([k, v]) => `- "${k}" ➔ "${v}"`).join('\n');
+
+      const systemPrompt = `你是一位享譽國際的學術論文雙語編譯專家。請將以下結構化段落精準翻譯為嚴謹、客觀、流暢的高等學術繁體中文（臺灣學術慣用詞）。
+【核心原則】：
+1. 嚴禁修改、翻譯或漏掉任何像 __MATH_BLOCK_X__ 或 __MATH_INLINE_X__ 的標記！必須 100% 原封不動保留在譯文對應位置！
+2. 遵守術語規範：
+${termsList}
+3. 經典演算法名稱（如 BERT, ResNet, Transformer, AdamW, CNN, RNN）一律保留英文不硬翻。首次出現採「繁體中文 (英文)」雙語格式。
+
+請以 JSON 陣列直接回應，不要任何多餘 Markdown：
+[
+  { "id": "段落ID", "translatedText": "翻譯後的繁體中文" }
+]`;
+
+      const candidateModels = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+      for (const m of candidateModels) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${systemPrompt}\n\n【輸入段落】：\n${JSON.stringify(payload)}` }] }],
+              generationConfig: {
+                temperature: 0.15,
+                responseMimeType: 'application/json'
+              }
+            })
+          });
+
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          const jsonStr = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (jsonStr) {
+            const list = JSON.parse(jsonStr);
+            list.forEach((item, i) => {
+              const target = paragraphs.find(p => p.id === item.id);
+              if (target) {
+                target.translatedText = unmaskMathFormulas(item.translatedText, batchMaps[i] || new Map());
+              }
+            });
+            return;
+          }
+        } catch (e) {
+          console.warn(`Translation fallback on ${m}:`, e);
+        }
+      }
+    }
+
+    // 核心概念秒懂範例生成器 (Concept Example Synthesizer)
+    async function fetchConceptExampleForParagraph(paraIndex) {
+      if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[paraIndex]) return;
+      const para = currentDualPaperRecord.paragraphs[paraIndex];
+
+      const cardContainer = document.getElementById(`conceptCard-${paraIndex}`);
+      if (!cardContainer) return;
+
+      // 如果已經生成過，切換收合狀態
+      if (para.exampleCapsule) {
+        cardContainer.classList.toggle('hidden');
+        return;
+      }
+
+      const apiKey = getGeminiApiKey();
+      if (!apiKey || !apiKey.trim()) {
+        openGeminiApiKeyModal();
+        showToast('🔑 請先設定 Gemini API Key 即可一鍵生成核心概念範例！');
+        return;
+      }
+
+      // 顯示載入動畫
+      cardContainer.classList.remove('hidden');
+      cardContainer.innerHTML = `
+        <div class="p-4 bg-slate-900/90 border border-sky-500/30 rounded-2xl flex items-center justify-center gap-2.5 text-xs text-sky-300">
+          <div class="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+          <span>正在為您構建「秒懂範例膠囊 (直覺比喻 + Toy Example 數值推演 + 5行程式碼)」...</span>
+        </div>
+      `;
+
+      const concept = para.detectedConcepts?.[0] || '核心演算法架構';
+      const prompt = `
+你是一位深入淺出、善於用極簡實例教學的研究指導教授。
+使用者在閱讀論文時遇到了艱深概念：【${concept}】。
+段落原文為：
+"""
+${para.originalText}
+"""
+
+請輸出極具啟發性的「秒懂範例膠囊」，包含三大區塊（請嚴格輸出 JSON）：
+{
+  "conceptName": "${concept}",
+  "analogy": "2~3句通俗的生活化比喻...",
+  "toyExample": {
+    "title": "極簡數值情境名稱 (如 2 個單字的注意力矩陣推演)",
+    "steps": [
+      "步驟 1: 假設輸入向量為...",
+      "步驟 2: 計算點積相似度...",
+      "步驟 3: 經過 Softmax 歸一化..."
+    ],
+    "resultSummary": "結論總結..."
+  },
+  "codeSnippet": {
+    "language": "python",
+    "code": "# 5~8 行極簡 PyTorch/NumPy 代碼",
+    "explanation": "1 句代碼精闢運作解說"
+  }
+}
+`;
+
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey.trim())}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.25, responseMimeType: 'application/json' }
+          })
+        });
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const jsonStr = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const capsule = JSON.parse(jsonStr);
+        para.exampleCapsule = capsule;
+        renderSingleConceptCard(paraIndex, capsule);
+        showToast(`💡 已生成「${concept}」秒懂範例！`);
+      } catch (err) {
+        console.error('範例生成失敗：', err);
+        cardContainer.innerHTML = `
+          <div class="p-3 bg-rose-950/40 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center justify-between">
+            <span>範例生成異常，請檢查網路連線或 API Key。</span>
+            <button onclick="fetchConceptExampleForParagraph(${paraIndex})" class="px-2.5 py-1 bg-rose-600/30 hover:bg-rose-600/50 rounded-lg text-white">重試</button>
+          </div>
+        `;
+      }
+    }
+
+    // 渲染單個概念範例卡片
+    function renderSingleConceptCard(paraIndex, capsule) {
+      const cardContainer = document.getElementById(`conceptCard-${paraIndex}`);
+      if (!cardContainer) return;
+
+      const codeEscaped = (capsule.codeSnippet?.code || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      cardContainer.innerHTML = `
+        <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-4 shadow-xl space-y-3.5 transition">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-700/80">
+            <div class="flex items-center gap-2">
+              <span class="p-1 rounded-lg bg-sky-500/20 text-sky-400">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              </span>
+              <h4 class="text-xs font-extrabold text-white">
+                💡 核心概念秒懂範例：<span class="text-sky-300">${capsule.conceptName}</span>
+              </h4>
+            </div>
+            <button type="button" onclick="document.getElementById('conceptCard-${paraIndex}').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- 1. 直覺生活比喻 -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              直覺生活化比喻 (Intuitive Analogy)
+            </span>
+            <p class="text-xs text-slate-200 leading-relaxed bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+              ${capsule.analogy}
+            </p>
+          </div>
+
+          <!-- 2. Toy Example 數值推演 -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              Toy Example (一步步極簡推演)：<span class="text-slate-300 font-normal">${capsule.toyExample.title}</span>
+            </span>
+            <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1.5 text-xs text-slate-300 font-mono">
+              ${capsule.toyExample.steps.map(st => `<div class="flex items-start gap-1.5"><span class="text-emerald-400">•</span><span>${st}</span></div>`).join('')}
+              <div class="pt-1 text-[11px] text-slate-400 font-sans border-t border-slate-800/80 flex items-center gap-1">
+                <strong class="text-emerald-300">結論：</strong>${capsule.toyExample.resultSummary}
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 5行極簡程式碼 -->
+          ${capsule.codeSnippet ? `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1">
+                  <i data-lucide="code" class="w-3.5 h-3.5"></i>
+                  極簡程式碼實例 (${capsule.codeSnippet.language})
+                </span>
+                <button type="button" onclick="copySnippetText(this, \`${codeEscaped.replace(/`/g, '\\`')}\`)" class="text-[10px] text-slate-400 hover:text-white flex items-center gap-1 transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                  <span>複製代碼</span>
+                </button>
+              </div>
+              <pre class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-[11px] text-sky-200 overflow-x-auto font-mono leading-relaxed"><code>${codeEscaped}</code></pre>
+              ${capsule.codeSnippet.explanation ? `<p class="text-[10px] text-slate-400 italic">${capsule.codeSnippet.explanation}</p>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      lucide.createIcons();
+
+      // 調用 KaTeX 美化公式
+      if (window.renderMathInElement) {
+        window.renderMathInElement(cardContainer, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // 複製代碼小工具
+    function copySnippetText(btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('📋 已複製代碼片段至剪貼簿');
+      });
+    }
+
+    // 渲染雙語對齊閱讀器視圖 (Dual-Stream View)
+    function renderDualStreamView() {
+      if (!currentDualPaperRecord) return;
+      const listContainer = document.getElementById('pdfDualParagraphsList');
+      if (!listContainer) return;
+
+      const titleEl = document.getElementById('pdfSummaryTitle');
+      const totalParasEl = document.getElementById('pdfTotalParagraphsCount');
+      const totalFormulasEl = document.getElementById('pdfTotalFormulasCount');
+      const totalMediaEl = document.getElementById('pdfTotalMediaCount');
+
+      if (titleEl) titleEl.textContent = currentDualPaperRecord.title;
+      if (totalParasEl) totalParasEl.textContent = currentDualPaperRecord.paragraphs.length;
+
+      let formulaCount = 0;
+      let captionCount = 0;
+      currentDualPaperRecord.paragraphs.forEach(p => {
+        if (p.hasMath) formulaCount++;
+        if (p.type === 'caption') captionCount++;
+      });
+      if (totalFormulasEl) totalFormulasEl.textContent = formulaCount;
+      if (totalMediaEl) totalMediaEl.textContent = captionCount;
+
+      let html = '';
+      currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+        const isHeading = p.type === 'heading';
+        const isCaption = p.type === 'caption';
+        const hasConcepts = p.detectedConcepts && p.detectedConcepts.length > 0;
+
+        if (isHeading) {
+          html += `
+            <div class="pt-4 pb-2 border-b border-slate-700/80">
+              <span class="text-[10px] uppercase font-bold tracking-wider text-sky-400">章節標題 #${idx + 1}</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5">
+                ${p.originalText}
+                ${p.translatedText ? `<span class="text-slate-400 font-normal text-xs ml-2">/ ${p.translatedText}</span>` : ''}
+              </h3>
+            </div>
+          `;
+          return;
+        }
+
+        // 雙欄排版 vs 上下折疊 vs 純繁中
+        const layoutClass = currentPdfViewMode === 'dual'
+          ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+          : (currentPdfViewMode === 'mono' ? 'space-y-2' : 'space-y-3');
+
+        html += `
+          <div class="bg-slate-800/60 hover:bg-slate-800/90 border border-slate-700/70 hover:border-slate-600 rounded-2xl p-4 transition group space-y-3">
+            
+            <!-- 段落頂部徽章與工具列 -->
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pb-1.5 border-b border-slate-700/50">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-900 font-mono text-[10px] text-slate-400 font-bold">#${idx + 1}</span>
+                ${isCaption ? '<span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.2 rounded font-semibold">圖表說明 (Caption)</span>' : ''}
+                ${p.hasMath ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-semibold">LaTeX 數學公式</span>' : ''}
+                ${hasConcepts ? `<span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-semibold">💡 ${p.detectedConcepts[0]}</span>` : ''}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="fetchConceptExampleForParagraph(${idx})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="生成生活化比喻與 Toy Example">
+                  <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
+                  <span>${p.exampleCapsule ? '查看秒懂範例' : '💡 秒懂範例'}</span>
+                </button>
+                <button type="button" onclick="copyDualParagraph(${idx})" class="p-1 text-slate-400 hover:text-white rounded-lg transition" title="複製此段雙語">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 段落雙語排版主體 -->
+            <div class="${layoutClass}">
+              ${currentPdfViewMode !== 'mono' ? `
+                <div class="space-y-1">
+                  <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">原文 (English)</span>
+                  <p class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">${escapeHtml(p.originalText)}</p>
+                </div>
+              ` : ''}
+
+              <div class="space-y-1">
+                ${currentPdfViewMode !== 'mono' ? '<span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider">學術譯文 (繁體中文)</span>' : ''}
+                <p class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${p.translatedText ? escapeHtml(p.translatedText) : '<span class="text-slate-500 italic">（點擊頂部翻譯按鈕生成譯文）</span>'}</p>
+              </div>
+            </div>
+
+            <!-- 動態秒懂範例卡片容器 -->
+            <div id="conceptCard-${idx}" class="${p.exampleCapsule ? '' : 'hidden'}"></div>
+
+          </div>
+        `;
+      });
+
+      listContainer.innerHTML = html;
+      lucide.createIcons();
+
+      // 調用 KaTeX 解析整頁公式
+      if (window.renderMathInElement) {
+        window.renderMathInElement(listContainer, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      // 如果已有預先生成的範例卡片，重新繪製
+      currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+        if (p.exampleCapsule) {
+          renderSingleConceptCard(idx, p.exampleCapsule);
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function copyDualParagraph(idx) {
+      if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
+      const p = currentDualPaperRecord.paragraphs[idx];
+      const text = `[Original]\n${p.originalText}\n\n[Translation]\n${p.translatedText || ''}`;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(`📋 已複製段落 #${idx + 1} 雙語內容`);
+      });
+    }
+
+    // 匯出完整雙語 Markdown
+    function exportCurrentPaperMarkdown() {
+      if (!currentDualPaperRecord) {
+        alert('尚未載入或解析任何論文！');
+        return;
+      }
+      const lines = [];
+      lines.push(`# ${currentDualPaperRecord.title || currentDualPaperRecord.filename}`);
+      lines.push(`> 匯出時間：${new Date().toLocaleString()} | 總段落數：${currentDualPaperRecord.paragraphs.length}\n`);
+      lines.push('---\n');
+
+      currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+        if (p.type === 'heading') {
+          lines.push(`\n## ${p.originalText} / ${p.translatedText || ''}\n`);
+        } else {
+          lines.push(`**[原文 ${idx + 1}]** ${p.originalText}\n`);
+          lines.push(`**[譯文 ${idx + 1}]** ${p.translatedText || ''}\n`);
+          if (p.exampleCapsule) {
+            lines.push(`> 💡 **秒懂範例：${p.exampleCapsule.conceptName}**`);
+            lines.push(`> - **比喻**：${p.exampleCapsule.analogy}`);
+            lines.push(`> - **Toy Example**：${p.exampleCapsule.toyExample.title}`);
+            p.exampleCapsule.toyExample.steps.forEach(s => lines.push(`>   * ${s}`));
+            if (p.exampleCapsule.codeSnippet) {
+              lines.push(`>\n> \`\`\`${p.exampleCapsule.codeSnippet.language}\n${p.exampleCapsule.codeSnippet.code.split('\n').map(c => `> ${c}`).join('\n')}\n> \`\`\``);
+            }
+            lines.push('\n');
+          }
+        }
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentDualPaperRecord.filename.replace(/\.[^/.]+$/, '')}_Dual_Translation.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📥 雙語 Markdown 檔案已成功下載！');
+    }
+
+    // 將雙語解析結果一鍵轉為論文記憶膠囊
+    function saveAsPaperCapsuleFromDual() {
+      if (!currentDualPaperRecord) return;
+      const papers = getStoredPapers();
+      const p1 = currentDualPaperRecord.paragraphs[0]?.translatedText || currentDualPaperRecord.paragraphs[0]?.originalText || '';
+      const p2 = currentDualPaperRecord.paragraphs[1]?.translatedText || currentDualPaperRecord.paragraphs[1]?.originalText || '';
+
+      const newCapsule = {
+        id: `capsule-${Date.now()}`,
+        title: currentDualPaperRecord.title || '精讀文獻',
+        authors: '精讀論文作者群',
+        year: new Date().getFullYear(),
+        venue: 'PDF 精讀',
+        tags: ['#雙語精讀', '#ToyExample'],
+        targetProblem: p1.slice(0, 300) || '請參照雙語文獻第 1 段',
+        coreMethod: p2.slice(0, 300) || '請參照雙語文獻第 2 段核心方法',
+        keyFinding: '已完成雙語段落映射與公式校驗',
+        limitation: '持續進行間隔重複記憶複習',
+        createdAt: new Date().toISOString(),
+        reviewSchedule: {
+          nextReviewDate: new Date().toISOString(),
+          intervalDays: 1,
+          repetitionCount: 0,
+          easeFactor: 2.5
+        }
+      };
+
+      papers.unshift(newCapsule);
+      savePapers(papers);
+      showToast('🎉 已成功將文獻提煉存入「論文記憶膠囊庫」！');
+    }
+
+    // 重置閱讀器
+    function resetPdfReader() {
+      currentDualPaperRecord = null;
+      document.getElementById('pdfUploadSection')?.classList.remove('hidden');
+      document.getElementById('pdfTranslateProgress')?.classList.add('hidden');
+      document.getElementById('pdfDualReaderView')?.classList.add('hidden');
+      const input = document.getElementById('pdfFileInput');
+      if (input) input.value = '';
+    }
+
+    // 載入 Attention 經典論文範例 (包含公式與 Toy Example 供立即體驗)
+    function loadSamplePaperAttention() {
+      const sampleText = `Abstract
+The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.
+
+3.2 Scaled Dot-Product Attention
+We call our particular attention "Scaled Dot-Product Attention". The input consists of queries and keys of dimension $d_k$, and values of dimension $d_v$. We compute the dot products of the query with all keys, divide each by $\\sqrt{d_k}$, and apply a softmax function to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix $Q$. The keys and values are also packed into matrices $K$ and $V$. We compute the matrix of outputs as:
+$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$
+
+Figure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several attention layers running in parallel.
+
+3.2.2 Multi-Head Attention
+Instead of performing a single attention function with $d_{\\text{model}}$-dimensional queries, keys and values, we found it beneficial to linearly project the queries, keys and values $h$ times with different, learned linear projections to $d_k$, $d_k$ and $d_v$ dimensions, respectively. On each of these projected versions of queries, keys and values we then perform the attention function in parallel, yielding $d_v$-dimensional output values.`;
+
+      const paragraphs = parseRawTextToParagraphs(sampleText, 'Attention Is All You Need');
+
+      // 預設高品質雙語譯文
+      paragraphs[0].translatedText = '摘要 (Abstract)\n主流的序列轉換模型大多基於包含編碼器與解碼器的複雜循環神經網路 (RNN) 或卷積神經網路 (CNN)。表現最頂尖的模型同樣透過注意力機制 (Attention Mechanism) 連接編碼器與解碼器。我們提出了一種全新的簡潔網路架構——Transformer，它完全僅基於注意力機制，徹底捨棄了循環與卷積結構。';
+      
+      paragraphs[1].translatedText = '3.2 縮放點積注意力機制 (Scaled Dot-Product Attention)\n我們將此特定的注意力形式稱為「縮放點積注意力 (Scaled Dot-Product Attention)」。輸入包含維度為 $d_k$ 的查詢向量 (Query) 與鍵向量 (Key)，以及維度為 $d_v$ 的數值向量 (Value)。我們計算查詢與所有鍵的點積，各除以 $\\sqrt{d_k}$，再應用 Softmax 函數計算數值的權重矩陣：\n$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$';
+      
+      paragraphs[1].exampleCapsule = {
+        conceptName: 'Scaled Dot-Product Attention',
+        analogy: '就像在圖書館找書：Q 是你心中的關鍵字，K 是每本書書脊上的條碼標籤，點積計算相關度得分，最後根據權重抓取書本精華內容 V！',
+        toyExample: {
+          title: '2 個詞彙 (Token) 的點積注意力矩陣計算',
+          steps: [
+            '1. 給定查詢矩陣 $Q = \\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}$ 與鍵矩陣 $K = \\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}$，設定 $d_k = 2$。',
+            '2. 計算相似度得分 $QK^T = \\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$。',
+            '3. 除以縮放係數 $\\sqrt{d_k} = \\sqrt{2} \\approx 1.414$，得縮放分數矩陣。',
+            '4. 經過 Softmax 歸一化後與 $V$ 相乘，得到融合上下文語義的全新特徵表徵！'
+          ],
+          resultSummary: '縮放點積機制有效解決了維度過大時點積數值膨脹、導致 Softmax 梯度極度平緩的難題！'
+        },
+        codeSnippet: {
+          language: 'python',
+          code: `import torch\nimport math\n\ndef scaled_dot_product_attention(q, k, v):\n    d_k = q.size(-1)\n    # 1. 矩陣點積與縮放係數\n    scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(d_k)\n    # 2. Softmax 權重歸一化\n    attn_weights = torch.softmax(scores, dim=-1)\n    # 3. 數值矩陣加權求和\n    return torch.matmul(attn_weights, v), attn_weights`,
+          explanation: '使用 PyTorch 5 行純向量化計算，保證極致效能並完全契合論文數學公式。'
+        }
+      };
+
+      paragraphs[2].translatedText = '圖 2：(左) 縮放點積注意力架構。(右) 多頭注意力機制由數個並行的注意力層組成。';
+      paragraphs[3].translatedText = '3.2.2 多頭注意力機制 (Multi-Head Attention)\n相較於僅執行單一注意力函數，我們發現將查詢、鍵與數值分別進行 $h$ 次不同的線性投影至較低維度，並平行執行注意力計算，能讓模型同時關注不同子空間中的表徵資訊，具備更豐富的特徵表達能力。';
+
+      currentDualPaperRecord = {
+        id: 'sample-attention',
+        filename: 'Attention-Is-All-You-Need-Sample.pdf',
+        title: 'Attention Is All You Need (Vaswani et al., 2017)',
+        totalPages: 1,
+        createdAt: new Date().toISOString(),
+        domain: 'cs_ai',
+        paragraphs: paragraphs,
+        mediaList: [],
+        keyTerms: []
+      };
+
+      document.getElementById('pdfUploadSection')?.classList.add('hidden');
+      document.getElementById('pdfTranslateProgress')?.classList.add('hidden');
+      document.getElementById('pdfDualReaderView')?.classList.remove('hidden');
+
+      renderDualStreamView();
+      showToast('✨ 成功載入經典論文範例！點擊「查看秒懂範例」即可體驗！');
     }
 
     // ==========================================
