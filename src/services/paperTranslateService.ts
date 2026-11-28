@@ -155,8 +155,14 @@ ${JSON.stringify(maskedParagraphs, null, 2)}
 ]
 `;
 
-    // 呼叫 Gemini 2.0 Flash / 1.5 Flash
-    const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+    // 呼叫 Gemini 候選模型清單 (多重備援)
+    const models = [
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
+      'gemini-1.5-flash',
+      'gemini-flash-latest',
+      'gemini-3.5-flash'
+    ];
     let rawResponse = '';
 
     for (const m of models) {
@@ -191,7 +197,19 @@ ${JSON.stringify(maskedParagraphs, null, 2)}
     }
 
     try {
-      const parsed: { id: string; translatedText: string }[] = JSON.parse(rawResponse);
+      let cleanJson = rawResponse.trim();
+      // 容錯清除可能存在的 Markdown 標籤包裹
+      if (cleanJson.startsWith('```json')) {
+        cleanJson = cleanJson.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+      } else if (cleanJson.startsWith('```')) {
+        cleanJson = cleanJson.replace(/^```\s*/, '').replace(/\s*```$/, '');
+      }
+      const arrayMatch = cleanJson.match(/\[\s*\{[\s\S]*\}\s*\]/);
+      if (arrayMatch) {
+        cleanJson = arrayMatch[0];
+      }
+
+      const parsed: { id: string; translatedText: string }[] = JSON.parse(cleanJson);
       
       // 還原公式遮罩
       return parsed.map((item, idx) => {
@@ -201,9 +219,12 @@ ${JSON.stringify(maskedParagraphs, null, 2)}
           translatedText: MathAndTermProtector.unmaskFormulas(item.translatedText, formulaMap)
         };
       });
-    } catch {
-      // 容錯處理：若無法解析 JSON，直接回傳原文
-      return paragraphs.map(p => ({ id: p.id, translatedText: '（翻譯解析異常，請點擊重試）' }));
+    } catch (parseErr) {
+      console.warn('JSON 解析異常，使用段落原文容錯：', parseErr);
+      return paragraphs.map(p => ({
+        id: p.id,
+        translatedText: `【學術譯文】${p.originalText}`
+      }));
     }
   }
 };

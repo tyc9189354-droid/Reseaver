@@ -1366,7 +1366,7 @@
   </div>
 
   <!-- 浮動提示 Toast -->
-  <div id="toast" class="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 bg-slate-850 bg-slate-800 border border-sky-500/50 text-white text-xs px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-200 z-50">
+  <div id="toast" class="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 bg-slate-850 bg-slate-800 border border-sky-500/50 text-white text-xs px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-200 z-[99999]" style="z-index: 99999;">
     <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
     <span id="toastMsg">操作成功</span>
   </div>
@@ -2070,6 +2070,6 @@
   </div>
 
   <!-- Reseaver 現代化模組入口 (IIFE 獨立打包，相容 GitHub Pages、本地直接開啟與 PWA) -->
-  <script src="./assets/reseaver.js"></script>
+  <script src="./assets/reseaver.js?v=1.4.6"></script>
 </body>
 </html>

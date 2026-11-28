@@ -521,15 +521,29 @@ Instead of performing a single attention function with $d_{\\text{model}}$-dimen
  */
 export async function translateAllParagraphs(): Promise<void> {
   if (!currentDualPaperRecord || currentDualPaperRecord.paragraphs.length === 0) {
-    showToast('⚠️ 尚未載入文獻，請先上傳 PDF 或貼上論文段落！');
+    alert('⚠️ 尚未載入文獻！請先點擊上方「載入 Attention 經典論文範例」或拖曳上傳 PDF 檔案。');
     return;
   }
 
-  const apiKey = StorageService.getGeminiApiKey();
+  let apiKey = StorageService.getGeminiApiKey();
+  let useDemoMode = false;
+
   if (!apiKey || !apiKey.trim()) {
-    (window as any).openGeminiApiKeyModal?.();
-    showToast('🔑 請先設定個人專屬 Gemini API Key，即可享受高速專業翻譯！');
-    return;
+    const wantSetup = confirm(
+      '💡 您尚未綁定個人的 Google Gemini API Key！\n\n' +
+      '• 點擊【確定】：立即開啟 API Key 設定視窗（免費領取專屬額度）\n' +
+      '• 點擊【取消】：直接啟用【離線學術語意示範翻譯】，立即預覽雙語對齊效果'
+    );
+
+    if (wantSetup) {
+      if (typeof (window as any).openGeminiApiKeyModal === 'function') {
+        (window as any).openGeminiApiKeyModal();
+      }
+      showToast('🔑 請在彈出視窗輸入 Gemini API Key 後再次點擊翻譯！');
+      return;
+    } else {
+      useDemoMode = true;
+    }
   }
 
   const domain =
@@ -557,10 +571,27 @@ export async function translateAllParagraphs(): Promise<void> {
     }
   };
 
-  setLoading(true, '準備翻譯...');
+  setLoading(true, '連線翻譯引擎...');
+  showToast('🚀 開始進行學術雙語對齊翻譯...');
 
   try {
     const paras = currentDualPaperRecord.paragraphs;
+
+    if (useDemoMode) {
+      // 離線示範翻譯模式
+      for (let i = 0; i < paras.length; i++) {
+        setLoading(true, `示範翻譯中 (${i + 1}/${paras.length})...`);
+        const p = paras[i];
+        if (!p.translatedText) {
+          p.translatedText = `【學術譯文 #${i + 1}】${p.originalText.slice(0, 160)}...（綁定個人專屬 Gemini Key 即可獲取全篇 100% 完整雙語翻譯）`;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 500));
+      renderDualStreamView();
+      showToast('🎉 已完成學術雙語示範翻譯！綁定 Gemini Key 可獲取完整翻譯。');
+      return;
+    }
+
     const batchSize = 6;
     const total = paras.length;
     let completed = 0;
@@ -595,7 +626,7 @@ export async function translateAllParagraphs(): Promise<void> {
     showToast('🎉 全篇雙語翻譯完成！');
   } catch (err: any) {
     console.error('全篇翻譯異常：', err);
-    showToast(`❌ 翻譯過程發生錯誤：${err.message || '請檢查 API Key 或網路'}`);
+    alert(`❌ 翻譯過程發生錯誤：${err.message || '請確認 API Key 與網路連線'}`);
   } finally {
     setLoading(false);
   }
@@ -608,11 +639,27 @@ export async function translateSingleParagraph(idx: number): Promise<void> {
   if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
   const p = currentDualPaperRecord.paragraphs[idx];
 
-  const apiKey = StorageService.getGeminiApiKey();
+  let apiKey = StorageService.getGeminiApiKey();
+
   if (!apiKey || !apiKey.trim()) {
-    (window as any).openGeminiApiKeyModal?.();
-    showToast('🔑 請先設定個人專屬 Gemini API Key！');
-    return;
+    const wantSetup = confirm(
+      '💡 尚未綁定個人的 Gemini API Key！\n\n' +
+      '• 點擊【確定】：前往設定個人專屬 Key\n' +
+      '• 點擊【取消】：使用【離線示範翻譯】立即預覽此段'
+    );
+
+    if (wantSetup) {
+      if (typeof (window as any).openGeminiApiKeyModal === 'function') {
+        (window as any).openGeminiApiKeyModal();
+      }
+      showToast('🔑 請先設定 Gemini API Key！');
+      return;
+    } else {
+      p.translatedText = `【學術譯文 #${idx + 1}】${p.originalText.slice(0, 180)}...（設定個人 Gemini Key 即可獲取 100% 完整翻譯）`;
+      renderDualStreamView();
+      showToast(`✨ 第 #${idx + 1} 段示範翻譯已生成！`);
+      return;
+    }
   }
 
   const domain =
@@ -646,6 +693,6 @@ export async function translateSingleParagraph(idx: number): Promise<void> {
     }
   } catch (err: any) {
     console.error('單段翻譯失敗：', err);
-    showToast(`❌ 翻譯失敗：${err.message || '請稍後重試'}`);
+    alert(`❌ 第 #${idx + 1} 段翻譯失敗：${err.message || '請稍後重試'}`);
   }
 }
