@@ -386,6 +386,20 @@ export function detectConceptsFromText(text: string): string[] {
 
   // 2. 廣泛關鍵概念庫匹配
   const keywordMappings: [RegExp, string][] = [
+    // 密碼學、門檻同態加密與安全協議 (Cryptography & Security)
+    [/\b(?:attribute-based\s+encryption|cp-abe|kp-abe|\babe\b|屬性基加密)\b/i, 'Attribute-Based Encryption (ABE)'],
+    [/\b(?:bilinear\s+pairing|pairing-based|dual\s+system\s+(?:groups|encryption)|雙線性配對|雙系統)\b/i, 'Bilinear Pairing & Dual System Groups'],
+    [/\b(?:linear\s+secret\s+sharing|lsss|單調跨度|線性秘密分享)\b/i, 'Linear Secret Sharing Schemes (LSSS)'],
+    [/\b(?:threshold\s+(?:fhe|fully\s+homomorphic|homomorphic\s+encryption)|thfhe|門檻全同態|門檻同態)\b/i, 'Threshold Fully Homomorphic Encryption (ThFHE)'],
+    [/\b(?:noise\s+flooding|smudging\s+noise|mask-then-open|免噪聲淹沒|噪聲淹沒|淹沒噪聲)\b/i, 'Noise Flooding Elimination (Mask-then-Open)'],
+    [/\b(?:asynchronous\s+(?:decryption|consensus|byzantine|network)|非同步解密|非同步共識|非同步拜占庭)\b/i, 'Asynchronous Threshold Decryption'],
+    [/\b(?:fully\s+homomorphic|homomorphic\s+encryption|\bbfv\b|\bckks\b|\bbgv\b|\bfhew\b|全同態加密)\b/i, 'Fully Homomorphic Encryption (FHE)'],
+    [/\b(?:ring-lwe|rlwe|lattice-based|learning\s+with\s+errors|環誤差學習|晶格密碼)\b/i, 'Ring Learning With Errors (Ring-LWE)'],
+    [/\b(?:zero-knowledge|zkp|zk-snark|zk-stark|零知識證明)\b/i, 'Zero-Knowledge Proofs (ZKP)'],
+    [/\b(?:multi-party\s+computation|secure\s+mpc|shamir|garbled\s+circuit|安全多方計算)\b/i, 'Multi-Party Computation (MPC)'],
+    [/\b(?:side-channel|flush\+reload|spectre|meltdown|rowhammer|側信道|緩存側信道)\b/i, 'Side-Channel Security & Cache Attacks'],
+
+    // 人工智慧、深度學習與神經網路 (AI & Neural Networks)
     [/\b(?:lora|low-rank adaptation|低秩適配)\b/i, 'Low-Rank Adaptation (LoRA)'],
     [/\b(?:diffusion|denoising|擴散模型|去噪)\b/i, 'Diffusion Models'],
     [/\b(?:mixture of experts|moe|混合專家)\b/i, 'Mixture of Experts (MoE)'],
@@ -463,6 +477,291 @@ export function parseRawTextToParagraphs(rawText: string, _title = '文獻'): Du
 export function generateLocalToyExample(concept: string, context?: string): ConceptExampleCapsule {
   const ctx = (context || '').toLowerCase();
   const rawConcept = (concept || '').toLowerCase();
+
+  // 1. 屬性基加密與線性秘密分享 (Attribute-Based Encryption & LSSS - ePrint 2022/1415 FABEO)
+  if (
+    rawConcept.includes('attribute-based encryption') ||
+    rawConcept.includes('abe') ||
+    rawConcept.includes('lsss') ||
+    rawConcept.includes('linear secret sharing') ||
+    ctx.includes('fabeo') ||
+    ctx.includes('cp-abe') ||
+    ctx.includes('kp-abe') ||
+    ctx.includes('access policy')
+  ) {
+    return {
+      conceptName: '屬性基加密與線性秘密分享 (ABE & LSSS)',
+      analogy: '如同「多重防護數位門禁鎖」：加密者並非將密文指名發給特定某人，而是指定一組存取策略邏輯（例如「(研發部 AND 經理) OR 資安長」）。主密鑰被拆解為 LSSS 矩陣的多維份額，只有當使用者的屬性私鑰能跨越存取矩陣行空間（Row Space）構成線性組合時，各配對運算才能在指數上完美消去盲化因子，還原明文！',
+      toyExample: {
+        title: '2×2 存取矩陣 LSSS 秘密分享與配對消除推演',
+        steps: [
+          '步驟 1: 設定存取矩陣 $M = \\begin{bmatrix} 1 & 1 \\\\ 1 & -1 \\end{bmatrix}$，加密者選取隨機秘密 $s = 5$ 與隨機盲化標量 $r = 2$：\n$$\\vec{v} = \\begin{bmatrix} s \\\\ r \\end{bmatrix} = \\begin{bmatrix} 5 \\\\ 2 \\end{bmatrix}$$',
+          '步驟 2: 計算兩個屬性的秘密分享份額向量 $\\vec{\\lambda} = M \\vec{v}$：\n$$\\vec{\\lambda} = \\begin{bmatrix} 1 & 1 \\\\ 1 & -1 \\end{bmatrix} \\begin{bmatrix} 5 \\\\ 2 \\end{bmatrix} = \\begin{bmatrix} 5 + 2 \\\\ 5 - 2 \\end{bmatrix} = \\begin{bmatrix} 7 \\\\ 3 \\end{bmatrix}$$',
+          '步驟 3: 解密者具備這兩個屬性，求解線性重構係數 $\\vec{\\omega} = \\begin{bmatrix} 0.5 & 0.5 \\end{bmatrix}$：\n$$\\vec{\\omega} M = \\begin{bmatrix} 0.5 & 0.5 \\end{bmatrix} \\begin{bmatrix} 1 & 1 \\\\ 1 & -1 \\end{bmatrix} = \\begin{bmatrix} 1 & 0 \\end{bmatrix} \\implies \\sum_{i=1}^2 \\omega_i \\lambda_i = 0.5(7) + 0.5(3) = 5 = s$$',
+          '步驟 4: 在雙線性配對群 $\\mathbb{G}_T$ 中透過雙線性性質消除盲化值：\n$$\\prod_{i=1}^2 e(C_i, K_i)^{\\omega_i} = e(g_1, g_2)^{\\sum \\omega_i \\lambda_i} = e(g_1, g_2)^s$$\n與密文封裝項 $M_0 \\cdot e(g_1, g_2)^s$ 相除，精確解鎖明文訊息 $M_0$！'
+        ],
+        resultSummary: 'LSSS 將邏輯存取門結構轉化為嚴格的線性代數求逆問題，結合雙線性配對達成次秒級精確解密！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `import numpy as np
+
+# ABE LSSS 矩陣線性重構份額推演
+M = np.array([[1, 1], [1, -1]]) # 存取控制矩陣
+s = 5   # 加密秘密
+r = 2   # 隨機擾動項
+v = np.array([s, r])
+
+# 1. 加密端生成屬性份額
+shares = M @ v # [7, 3]
+
+# 2. 解密端求解目標向量 [1, 0] 的重構權重 omega
+target = np.array([1, 0])
+omega = np.linalg.solve(M.T, target) # [0.5, 0.5]
+
+# 3. 線性組合重構出主秘密 s
+reconstructed_s = omega @ shares
+print(f"成功重構加密秘密 s: {reconstructed_s:.1f} (預期 5.0)")`,
+        explanation: '展示 ABE 中如何透過存取矩陣之逆投影，從屬性份額無損還原加密秘密 s。'
+      }
+    };
+  }
+
+  // 2. 門檻全同態加密與消除噪聲氾濫 (Threshold FHE & Noise Flooding Elimination - USENIX Security '26 Ajax)
+  if (
+    rawConcept.includes('threshold fully homomorphic') ||
+    rawConcept.includes('noise flooding') ||
+    rawConcept.includes('thfhe') ||
+    ctx.includes('ajax') ||
+    ctx.includes('mask-then-open') ||
+    ctx.includes('flooding')
+  ) {
+    return {
+      conceptName: '門檻 FHE 與消除噪聲氾濫 (Ajax Mask-then-Open)',
+      analogy: '傳統門檻 FHE 為了防止惡意參與者從解密份額反推私鑰噪聲，必須「倒入一整桶泥漿（噪聲氾濫 Noise Flooding）」注入 $2^{45}$ 等級的巨大統計盲化噪聲，這強迫系統採用超過 120 位的巨大密鑰模數；Ajax 則採用「雙層盲化解鎖 (Mask-then-Open Double Sharing)」：各節點先協同生成盲化掩碼公開密文，再各自將私鑰份額以極小噪聲（$\\sigma \\le 20$）抵銷，徹底剷除噪聲氾濫！',
+      toyExample: {
+        title: 'Ajax 雙層盲化 (Mask-then-Open) 數值推演 (模數 q=97)',
+        steps: [
+          '步驟 1: 給定 FHE 評估密文 $(c_0, c_1)$，明文為 $m = 4$，私鑰為三方門檻分享 $s = s_1 + s_2 + s_3 = 15$。傳統噪聲氾濫需注入噪聲 $\\Delta \\approx 2^{45}$，導致密鑰龐大。',
+          '步驟 2: Ajax 協同生成完全隨機的零知識掩碼多項式 $R = r_1 + r_2 + r_3 = 28$，計算盲化密文：\n$$C_{\\text{masked}} = c_0 - c_1 s + R \\pmod{97} = 4 + 28 = 32 \\pmod{97}$$',
+          '步驟 3: 各節點公開局部解密份額 $d_i$，僅需附加極輕量高斯噪聲 $e_i$ ($|e_i| \\le 2 \\ll 2^{45}$)：\n$$d_i = c_1 s_i - r_i + e_i \\pmod{97}$$',
+          '步驟 4: 匯總所有份額 $\\sum d_i$，隨機掩碼 $R$ 與私鑰項相互抵銷：\n$$C_{\\text{masked}} - \\sum_{i=1}^3 d_i = m + \\sum_{i=1}^3 e_i = 4 + 1 = 5 \\pmod{97}$$\n經四捨五入解碼，精準還原明文 $m = 4$，密鑰模數自 128-bit 縮小至 32-bit，密鑰縮減 9.5 倍！'
+        ],
+        resultSummary: 'Mask-then-Open 將統計安全性轉移至雙重秘密分享掩碼，解密噪聲標準差縮小 10 萬倍，徹底突破 FHE 效率瓶頸！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `# Ajax 消除噪聲氾濫之 Mask-then-Open 原理
+q = 97 # 輕量小模數 (傳統噪聲氾濫需 2^128)
+plaintext = 4
+secret_shares = [5, 6, 4]  # 總私鑰 s = 15
+random_masks = [10, 11, 7] # 共同掩碼 R = 28
+small_noises = [1, -1, 1]  # 輕量小噪聲 sigma <= 2
+
+# 1. 協同生成盲化密文
+R = sum(random_masks) % q
+masked_ct = (plaintext + R) % q
+
+# 2. 各節點以輕量噪聲生成解密份額
+shares = [(mask - noise) % q for mask, noise in zip(random_masks, small_noises)]
+
+# 3. 匯總份額並解開明文
+decrypted = (masked_ct - sum(shares)) % q
+print(f"解密結果 (含極小噪聲): {decrypted} -> 四捨五入明文: {round(decrypted)}")`,
+        explanation: '展示 Ajax 如何以小模數和極微小噪聲完成門檻解密，避開傳統龐大的指數級噪聲氾濫。'
+      }
+    };
+  }
+
+  // 3. 非同步門檻 FHE 解密協議 (Asynchronous Threshold Decryption - ePrint 2025/712)
+  if (
+    rawConcept.includes('asynchronous threshold decryption') ||
+    rawConcept.includes('asynchronous') ||
+    rawConcept.includes('acs') ||
+    ctx.includes('2025/712') ||
+    ctx.includes('brakerski') ||
+    ctx.includes('linear modulus growth')
+  ) {
+    return {
+      conceptName: '非同步門檻 FHE 解密 (Asynchronous ThFHE)',
+      analogy: '傳統同步門檻解密如同「大家約在固定時間開門」，只要有網路卡頓或惡意節點假裝斷線，整個系統就必須一直卡住等待超時；非同步門檻解密則像「快遞置物櫃取件」：$N$ 個節點中只要任意 $N-t$ 個節點將解密份額送達非同步共識協議（ACS），系統便能利用拉格朗日插值自動拼湊出明文，且模數增長僅與活躍節點數呈線性關係 $\\frac{3}{4}N+t$，完全無須任何高開銷的零知識證明（ZKPs）！',
+      toyExample: {
+        title: 'N=4, t=1 非同步門檻解密拉格朗日多項式重構推演',
+        steps: [
+          '步驟 1: 設定門檻 $t=1$，總節點數 $N=4$。私鑰由度數為 $t=1$ 之多項式在有限域 $\\mathbb{Z}_{17}$ 上分享：\n$$f(x) = s + a_1 x = 6 + 2x \\pmod{17}$$',
+          '步驟 2: 各節點持有份額：$s_1 = f(1)=8$、$s_2 = f(2)=10$、$s_3 = f(3)=12$；節點 4 因網路延遲未能及時回應。',
+          '步驟 3: 非同步共識協調器（ACS）只需集齊任意 $N-t=3$ 個響應（節點 1, 2, 3），計算拉格朗日基底 $\\ell_i(0)$：\n$$\\ell_1(0) = \\frac{(0-2)(0-3)}{(1-2)(1-3)} = \\frac{6}{2} = 3 \\pmod{17}$$\n$$\\ell_2(0) = \\frac{(0-1)(0-3)}{(2-1)(2-3)} = \\frac{3}{-1} = -3 \\equiv 14 \\pmod{17}$$',
+          '步驟 4: 無需等待惡意節點 4，非同步合成秘密私鑰：\n$$s = \\sum_{i=1}^3 \\ell_i(0) s_i = 3(8) + 14(10) + \\dots = 6 \\pmod{17}$$\n密鑰模數增長維持最優線性界限 $\\frac{3}{4}N+t$，免除所有 ZKP 開銷！'
+        ],
+        resultSummary: '非同步容錯共識打破同步時鐘假設，即使存在拜占庭延遲節點亦能達成高吞吐量即時解密！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `# 非同步門檻解密 Lagrange 插值重構 (有限域 Z_17)
+p = 17
+points = [(1, 8), (2, 10)] # 任意 t+1=2 個非同步最快響應節點
+
+def lagrange_reconstruct(pts, prime):
+    secret = 0
+    for i, (xi, yi) in enumerate(pts):
+        num, den = 1, 1
+        for j, (xj, _) in enumerate(pts):
+            if i != j:
+                num = (num * (0 - xj)) % prime
+                den = (den * (xi - xj)) % prime
+        coeff = (num * pow(den, prime - 2, prime)) % prime
+        secret = (secret + coeff * yi) % prime
+    return secret
+
+s = lagrange_reconstruct(points, p)
+print(f"非同步解密成功重構主私鑰 s: {s} (預期 6)")`,
+        explanation: '在有限域上執行拉格朗日差值，展示非同步條件下只需部分份額即可精確解密。'
+      }
+    };
+  }
+
+  // 4. 雙系統群與非對稱雙線性配對 (Dual System Groups & Bilinear Pairing)
+  if (
+    rawConcept.includes('bilinear pairing') ||
+    rawConcept.includes('dual system') ||
+    rawConcept.includes('type-iii') ||
+    ctx.includes('semi-functional') ||
+    ctx.includes('sxdh')
+  ) {
+    return {
+      conceptName: '雙系統群與非對稱雙線性配對 (Dual System Groups)',
+      analogy: '雙系統群就像「特種雙層隱形墨水與偏光鏡」：正常密文與私鑰都在主通道（Normal Space）中運算；在安全性證明博弈中，模擬器可以將某個密文悄悄轉為半泛函（Semi-Functional）狀態。正常私鑰無法察覺半泛函密文的差異，但半泛函私鑰一碰上就會在 Type-III 配對 $e(g_1, g_2)$ 中彈出非零正交盲化項，從而以不可區分性嚴密證明抗自適應攻擊！',
+      toyExample: {
+        title: 'Type-III 非對稱配對半泛函正交性消除推演',
+        steps: [
+          '步驟 1: 定義非對稱質數階雙線性群 $e: \\mathbb{G}_1 \\times \\mathbb{G}_2 \\to \\mathbb{G}_T$，滿足雙線性性 $e(g_1^a, g_2^b) = e(g_1, g_2)^{ab}$。',
+          '步驟 2: 正常密文 $C = g_1^s$，正常私鑰 $K = g_2^\\alpha$，正常配對解密值為：\n$$e(C, K) = e(g_1^s, g_2^\\alpha) = e(g_1, g_2)^{s \\alpha}$$',
+          '步驟 3: 安全性歸約中切換為半泛函密文 $C^* = g_1^s h_1^{\\hat{s}}$ 與半泛函私鑰 $K^* = g_2^\\alpha h_2^{\\hat{\\alpha}}$。',
+          '步驟 4: 設定正交子空間滿足 $e(h_1, g_2) = e(g_1, h_2) = 1$，配對展開為：\n$$e(C^*, K^*) = e(g_1, g_2)^{s \\alpha} \\cdot e(h_1, h_2)^{\\hat{s} \\hat{\\alpha}}$$\n當且僅當兩者皆為半泛函時產生額外干擾項，基於 SXDH 假設嚴格保證自適應安全！'
+        ],
+        resultSummary: '雙系統群將高難度的全安全性證明拆解為一個個獨立的半泛函轉換遊戲，達成密碼學最優安全性！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `# Type-III 雙線性配對正交子空間模擬
+class DualSystemSimulation:
+    def __init__(self, s=3, alpha=5):
+        self.s = s
+        self.alpha = alpha
+
+    def normal_pairing(self):
+        # e(g1^s, g2^alpha) = gT^(s * alpha)
+        return self.s * self.alpha
+
+    def semi_functional_pairing(self, s_hat=2, alpha_hat=4, orthogonal_weight=13):
+        # 額外產生半泛函正交項
+        normal_part = self.s * self.alpha
+        semi_part = (s_hat * alpha_hat * orthogonal_weight)
+        return normal_part, semi_part
+
+sim = DualSystemSimulation()
+norm = sim.normal_pairing()
+n_part, s_part = sim.semi_functional_pairing()
+print(f"正常配對指數: {norm} | 半泛函配對: 基礎項 {n_part} + 正交干擾項 {s_part}")`,
+        explanation: '模擬雙系統群在正常態與半泛函態下的雙線性配對計算差異。'
+      }
+    };
+  }
+
+  // 5. 環上容錯學習 (Ring Learning With Errors, Ring-LWE)
+  if (
+    rawConcept.includes('ring learning with errors') ||
+    rawConcept.includes('ring-lwe') ||
+    rawConcept.includes('rlwe') ||
+    rawConcept.includes('polynomial ring') ||
+    ctx.includes('lwe')
+  ) {
+    return {
+      conceptName: '環上容錯學習多項式乘法 (Ring-LWE)',
+      analogy: '後量子密碼與全同態加密的數學心臟：它把傳統 LWE 龐大的矩陣乘法，濃縮到多項式商環 $R_q = \\mathbb{Z}_q[X]/(X^N+1)$ 中。乘以一個多項式就相當於同時並行計算了 $N$ 個格向量的循環卷積，並透過在結果中加入極微小的離散高斯噪聲多項式 $e(X)$，在保護明文的同時徹底抵禦量子電腦破譯！',
+      toyExample: {
+        title: '多項式商環 R_17 = Z_17[X]/(X^2+1) 乘法與加噪推演',
+        steps: [
+          '步驟 1: 設定環維度 $N=2$，模數 $q=17$，分圓多項式模為 $X^2 + 1 \\equiv 0 \\implies X^2 \\equiv -1 \\equiv 16 \\pmod{17}$。',
+          '步驟 2: 給定公開多項式 $a(X) = 3X + 2$，秘密私鑰多項式 $s(X) = 4X + 1$。',
+          '步驟 3: 展開多項式乘積並以 $X^2 \\equiv -1$ 化簡：\n$$a(X) \\cdot s(X) = (3X + 2)(4X + 1) = 12X^2 + 11X + 2$$\n$$12(-1) + 11X + 2 = 11X - 10 \\equiv 11X + 7 \\pmod{17}$$',
+          '步驟 4: 取樣微小高斯噪聲多項式 $e(X) = X - 1$，產出 Ring-LWE 密文樣本：\n$$b(X) = a(X) \\cdot s(X) + e(X) = (11X + 7) + (X - 1) = 12X + 6 \\pmod{17}$$'
+        ],
+        resultSummary: '透過商環的多項式折疊特性，運算複雜度由矩陣的 $\\mathcal{O}(N^2)$ 劇降至 NTT 加速下的 $\\mathcal{O}(N \\log N)$！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `import numpy as np
+
+# 多項式商環 R_q = Z_q[X]/(X^N + 1) 乘法推演
+q = 17
+N = 2
+# a(X) = 3X + 2, s(X) = 4X + 1 (係數由低到高: [2, 3], [1, 4])
+a = np.array([2, 3])
+s = np.array([1, 4])
+e = np.array([-1, 1]) # 小噪聲
+
+# 1. 普通多項式卷積乘法
+raw_prod = np.convolve(a, s) # 長度 2N-1 = 3
+
+# 2. 模 X^2 + 1 化簡 (X^2 = -1)
+cyclotomic_prod = np.zeros(N, dtype=int)
+cyclotomic_prod[0] = (raw_prod[0] - raw_prod[2]) % q
+cyclotomic_prod[1] = raw_prod[1] % q
+
+# 3. 加上小噪聲 e(X)
+b = (cyclotomic_prod + e) % q
+print(f"Ring-LWE 公鑰樣本 b(X): {b[1]}*X + {b[0]} (mod {q})")`,
+        explanation: '以 NumPy 卷積展現分圓多項式商環中的 X^N = -1 降維折疊運算。'
+      }
+    };
+  }
+
+  // 6. 零知識證明與多方安全計算 (Zero-Knowledge Proofs & Multi-Party Computation)
+  if (
+    rawConcept.includes('zero-knowledge') ||
+    rawConcept.includes('multi-party') ||
+    rawConcept.includes('zkp') ||
+    rawConcept.includes('mpc') ||
+    ctx.includes('commitment') ||
+    ctx.includes('pedersen')
+  ) {
+    return {
+      conceptName: '零知識承諾與同態驗證 (Pedersen Commitment & ZKP)',
+      analogy: '如同「向銀行證明金庫總額無誤，卻不透露具體每筆存款金額」：證明者將數值放進防篡改的數位不透光信封（承諾 Commitment），驗證者直接在密閉信封外進行乘法同態運算，100% 確信計算無誤卻看不到任何真實金額！',
+      toyExample: {
+        title: 'Pedersen 承諾加法同態性質推演 (模數 p=23)',
+        steps: [
+          '步驟 1: 選定公開生成元 $g = 5, h = 7 \\in \\mathbb{Z}_{23}^*$。秘密明文 $m_1 = 3$，隨機盲化值 $r_1 = 4$。',
+          '步驟 2: 計算第一個 Pedersen 承諾 $C_1 = g^{m_1} h^{r_1} \\pmod{23}$：\n$$C_1 = 5^3 \\cdot 7^4 = 125 \\cdot 2401 \\equiv 10 \\cdot 9 = 90 \\equiv 21 \\pmod{23}$$',
+          '步驟 3: 第二個秘密 $m_2 = 2$，隨機盲化值 $r_2 = 1$，承諾 $C_2 = 5^2 \\cdot 7^1 = 25 \\cdot 7 \\equiv 2 \\cdot 7 = 14 \\pmod{23}$。',
+          '步驟 4: 驗證者直接相乘驗證加法同態 $C_{\\text{sum}} = C_1 \\cdot C_2 \\pmod{23}$：\n$$C_{\\text{sum}} = 21 \\times 14 = 294 \\equiv 18 \\pmod{23}$$\n驗證 $g^{m_1+m_2} h^{r_1+r_2} = 5^5 \\cdot 7^5 = 3125 \\cdot 16807 \\equiv 20 \\cdot 17 = 340 \\equiv 18 \\pmod{23}$，完美吻合！'
+        ],
+        resultSummary: '驗證者在無需得知 $m_1, m_2$ 具體數值的前提下，確信兩數相加的正確性，達成完美資訊論隱私！'
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `# Pedersen 承諾同態驗證
+p = 23 # 質數階
+g, h = 5, 7
+
+m1, r1 = 3, 4
+m2, r2 = 2, 1
+
+c1 = (pow(g, m1, p) * pow(h, r1, p)) % p
+c2 = (pow(g, m2, p) * pow(h, r2, p)) % p
+
+# 同態相乘
+c_combined = (c1 * c2) % p
+
+# 直接以相加總和計算承諾
+c_expected = (pow(g, m1 + m2, p) * pow(h, r1 + r2, p)) % p
+
+print(f"承諾同態相乘: {c_combined} == 總和承諾: {c_expected} -> 驗證: {c_combined == c_expected}")`,
+        explanation: '展示零知識承諾中加法同態性質的代數驗證流程。'
+      }
+    };
+  }
 
   // 1. Transformer 全注意力架構 / 序列轉換 (Abstract / Dispensing with Recurrence)
   if (
@@ -1071,7 +1370,7 @@ for k, v in metrics.items():
     };
   }
 
-  // 19. 通用段落動態自適應解析器 (Dynamic Bespoke Fallback - NEVER Duplicate!)
+  // 19. 通用段落動態自適應解析器 (Dynamic Bespoke Fallback - 依領域智慧特化)
   // 依據 concept 與上下文進行雜湊，動態生成完全客製化且各段落獨一無二的範例！
   const displayConcept = concept || '學術演算法機制 (Academic Core Method)';
   let hash = 0;
@@ -1081,6 +1380,61 @@ for k, v in metrics.items():
     hash |= 0;
   }
   hash = Math.abs(hash);
+
+  const isCryptoOrSecurity =
+    /crypto|cipher|encrypt|decrypt|pairing|secret|lwe|ring|lsss|abe|fhe|homomorphic|threshold|zkp|signature|zero-knowledge|mpc|iacr|eprint|usenix|blind|modulus|lattice/i.test(
+      displayConcept + ' ' + ctx
+    );
+
+  if (isCryptoOrSecurity) {
+    const cryptoMetaphors = [
+      `如同多方秘密分享保險箱：該機制專門為「${displayConcept}」建立分散式金鑰分片，任何單一方皆無法獲取私鑰資訊，唯有湊齊門檻份額時方能在代數結構中精準消除干擾項！`,
+      `如同全同態加密的代數盲化護盾：該機制在處理「${displayConcept}」時，將運算包裹在隨機掩碼與小高斯噪聲之下，使外部觀察者即使截獲全部通訊數據亦無法取得明文！`,
+      `如同對偶向量空間的正交濾鏡：該機制為「${displayConcept}」配置了互相正交的秘密通道，在正常執行時保持透明解密，在安全性模擬博弈中則能誘發統計不可區分性！`,
+      `如同零知識承諾的不透光信封：在執行「${displayConcept}」過程中，驗證方能在無需窺視底層私有數值的前提下，透過有限域代數驗證 100% 確保計算的誠實性！`
+    ];
+    const chosenCryptoMetaphor = cryptoMetaphors[hash % cryptoMetaphors.length];
+    const qMod = 17;
+    const secretVal = ((hash % 5) + 3);
+    const maskVal = (((hash >> 2) % 4) + 2);
+    const noiseVal = (((hash >> 4) % 2) === 0 ? 1 : -1);
+    const blindedVal = (secretVal + maskVal) % qMod;
+    const shareVal = (maskVal - noiseVal + qMod) % qMod;
+    const recoveredVal = (blindedVal - shareVal + qMod) % qMod;
+    const safeCryptoFn = displayConcept.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase().replace(/_+/g, '_').replace(/^_|_$/g, '') || 'crypto_op';
+
+    return {
+      conceptName: displayConcept,
+      analogy: chosenCryptoMetaphor,
+      toyExample: {
+        title: `${displayConcept}有限域代數盲化與解碼推演 (模數 q=${qMod})`,
+        steps: [
+          `步驟 1: 設定質數階模數 $q = ${qMod}$，原始秘密訊息設為 $s = ${secretVal} \\in \\mathbb{Z}_{${qMod}}$。`,
+          `步驟 2: 取樣隨機盲化掩碼 $r = ${maskVal}$，生成盲化密文項：\n$$c_{\\text{blind}} = (s + r) \\pmod{${qMod}} = (${secretVal} + ${maskVal}) \\pmod{${qMod}} = ${blindedVal}$$`,
+          `步驟 3: 結合微小擾動噪聲 $e = ${noiseVal}$ 生成校正補償份額：\n$$d = (r - e) \\pmod{${qMod}} = (${maskVal} - (${noiseVal})) \\pmod{${qMod}} = ${shareVal}$$`,
+          `步驟 4: 執行代數對消並消除掩碼，還原含噪秘密：\n$$s' = (c_{\\text{blind}} - d) \\pmod{${qMod}} = (${blindedVal} - ${shareVal}) \\pmod{${qMod}} = ${recoveredVal}$$\n經四捨五入噪聲濾除，精準還原原始秘密 $s = ${secretVal}$！`
+        ],
+        resultSummary: `透過有限域代數結構與輕量擾動對消，確保「${displayConcept}」在具備完美資訊隱蔽性的同時達成精確數值重構！`
+      },
+      codeSnippet: {
+        language: 'python',
+        code: `# ${displayConcept} 有限域代數數值模擬
+q = ${qMod}
+secret = ${secretVal}
+random_mask = ${maskVal}
+noise = ${noiseVal}
+
+# 加密與盲化
+c_blind = (secret + random_mask) % q
+# 解密補償份額
+share = (random_mask - noise) % q
+# 代數重構
+recovered_with_noise = (c_blind - share) % q
+print(f"原始秘密: {secret} | 盲化密文: {c_blind} | 重構 (含微噪): {recovered_with_noise}")`,
+        explanation: `展示 ${displayConcept} 在有限域 Z_q 上的代數盲化與精準解密流程。`
+      }
+    };
+  }
 
   const metaphors = [
     `如同高鐵信號調度系統：該機制專門為「${displayConcept}」建立專屬訊號閉塞區間，將混亂的高頻並行資料流有序排隊，防止前後時序衝突與資源搶佔！`,

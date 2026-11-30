@@ -6,6 +6,63 @@ import { showToast } from '../utils/toast';
 
 export let currentDualPaperRecord: PaperTranslationRecord | null = null;
 export let currentPdfViewMode: 'dual' | 'stacked' | 'mono' = 'dual';
+export let currentPdfStreamFilter: 'text' | 'media' | 'all' = 'text';
+
+export function setPdfStreamFilter(filter: 'text' | 'media' | 'all'): void {
+  currentPdfStreamFilter = filter;
+  (['text', 'media', 'all'] as const).forEach((f) => {
+    const btn = document.getElementById(`pdfStreamTab-${f}`);
+    if (btn) {
+      if (f === filter) {
+        btn.className =
+          'px-3 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow-sm flex items-center gap-1.5 transition';
+      } else {
+        btn.className =
+          'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white flex items-center gap-1.5 transition';
+      }
+    }
+  });
+
+  const hintEl = document.getElementById('pdfStreamFilterHint');
+  if (hintEl) {
+    if (filter === 'text') {
+      hintEl.textContent = '圖表與實驗表格已獨立外置，閱讀正文不受圖表雜訊打斷';
+    } else if (filter === 'media') {
+      hintEl.textContent = '集中檢視論文全部架構圖表 (Figure) 與實驗基準評測表格 (Table)';
+    } else {
+      hintEl.textContent = '全段落與圖表混排閱讀模式';
+    }
+  }
+
+  renderDualStreamView();
+}
+
+export function inspectFigureTable(label: string): void {
+  setPdfStreamFilter('media');
+  setTimeout(() => {
+    const cleanId = label.replace(/[^a-zA-Z0-9]/g, '_');
+    const card = document.getElementById(`pdfMediaCard-${cleanId}`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('ring-2', 'ring-sky-400', 'bg-slate-800');
+      setTimeout(() => {
+        card.classList.remove('ring-2', 'ring-sky-400');
+      }, 2000);
+    }
+  }, 120);
+}
+
+export function jumpToParagraph(idx: number): void {
+  setPdfStreamFilter('text');
+  setTimeout(() => {
+    const el = document.getElementById(`paraCard-${idx}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-sky-400');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400'), 2000);
+    }
+  }, 120);
+}
 
 export function openPdfTranslateModal(): void {
   const modal = document.getElementById('pdfDualTranslateModal');
@@ -292,6 +349,7 @@ export function formatToyStepHtml(stepText: string): string {
 export function renderDualStreamView(): void {
   if (!currentDualPaperRecord) return;
   const listContainer = document.getElementById('pdfDualParagraphsList');
+  const mediaContainer = document.getElementById('pdfMediaSection');
   if (!listContainer) return;
 
   const titleEl = document.getElementById('pdfDocTitle');
@@ -306,24 +364,190 @@ export function renderDualStreamView(): void {
   }
   if (totalParasEl) totalParasEl.textContent = currentDualPaperRecord.paragraphs.length.toString();
 
+  // 統計所有圖表/表格與公式
+  const mediaList: { idx: number; label: string; isTable: boolean; p: DualParagraph }[] = [];
   let formulaCount = 0;
   let captionCount = 0;
-  currentDualPaperRecord.paragraphs.forEach((p) => {
+
+  currentDualPaperRecord.paragraphs.forEach((p, idx) => {
     if (p.hasMath) formulaCount++;
-    if (p.type === 'caption') captionCount++;
+    const isMediaCaption = p.type === 'caption' || /^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
+    if (isMediaCaption) {
+      captionCount++;
+      const isTable = /^(?:Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
+      const match = p.originalText.match(/^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i);
+      const label = match ? match[0] : (isTable ? `Table #${mediaList.length + 1}` : `Figure #${mediaList.length + 1}`);
+      mediaList.push({ idx, label, isTable, p });
+    }
   });
+
   if (totalFormulasEl) totalFormulasEl.textContent = formulaCount.toString();
   if (totalMediaEl) totalMediaEl.textContent = captionCount.toString();
+  const streamMediaCountEl = document.getElementById('pdfStreamMediaCount');
+  if (streamMediaCountEl) streamMediaCountEl.textContent = mediaList.length.toString();
+
+  // ========================================================
+  // 分流模式 1: 專屬圖表與實驗數據專區 (Media Section Only)
+  // ========================================================
+  if (currentPdfStreamFilter === 'media') {
+    listContainer.classList.add('hidden');
+    if (mediaContainer) {
+      mediaContainer.classList.remove('hidden');
+
+      if (mediaList.length === 0) {
+        mediaContainer.innerHTML = `
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-8 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-full bg-slate-700/50 flex items-center justify-center text-slate-400">
+              <i data-lucide="image-off" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-300">本篇文獻未檢測到以 Figure 或 Table 開頭的獨立圖表標註</p>
+            <p class="text-xs text-slate-500">所有正文與公式均完整保留在「正文精讀」串流中。</p>
+            <button type="button" onclick="setPdfStreamFilter('text')" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 shadow-md">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+              <span>返回正文精讀</span>
+            </button>
+          </div>
+        `;
+      } else {
+        let mediaHtml = `
+          <div class="bg-gradient-to-r from-indigo-950/60 to-slate-850 border border-indigo-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md mb-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold">
+                <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+                  <span>文獻圖表與實驗表格獨立歸納庫</span>
+                  <span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-semibold">共 ${mediaList.length} 個圖表</span>
+                </h4>
+                <p class="text-[11px] text-slate-400">所有 Figure 與 Table 皆從正文串流獨立抽離，配備專屬雙語說明、正文引用回跳與原理推演。</p>
+              </div>
+            </div>
+            <button type="button" onclick="setPdfStreamFilter('text')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span>返回正文精讀</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 gap-4">
+        `;
+
+        mediaList.forEach((item) => {
+          const cleanId = item.label.replace(/[^a-zA-Z0-9]/g, '_');
+          const isTable = item.isTable;
+          const badgeClass = isTable
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+            : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
+          const iconName = isTable ? 'table' : 'line-chart';
+          const badgeText = isTable ? '📊 實驗基準評測 (Table)' : '📈 架構與流程圖 (Figure)';
+
+          mediaHtml += `
+            <div id="pdfMediaCard-${cleanId}" class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 rounded-2xl p-5 shadow-lg transition space-y-4 group">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-700/60">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-1 rounded-lg border text-xs font-bold flex items-center gap-1.5 ${badgeClass}">
+                    <i data-lucide="${iconName}" class="w-3.5 h-3.5"></i>
+                    <span>${item.label}</span>
+                  </span>
+                  <span class="text-xs font-extrabold text-white">${badgeText}</span>
+                  <span class="text-[10px] bg-slate-900 text-slate-400 px-2 py-0.5 rounded font-mono">段落 #${item.idx + 1}</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="jumpToParagraph(${item.idx})" class="px-2.5 py-1 bg-slate-700/80 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="跳至正文提及此處之段落">
+                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span>跳轉至提及正文</span>
+                  </button>
+                  <button type="button" onclick="translateSingleParagraph(${item.idx})" class="px-2.5 py-1 bg-slate-700/80 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="翻譯圖表標題與說明">
+                    <i data-lucide="languages" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span>${item.p.translatedText ? '重翻說明' : '翻譯說明'}</span>
+                  </button>
+                  <button type="button" onclick="fetchConceptExampleForParagraph(${item.idx})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="生成針對此圖表/表格原理的專屬 Toy Example">
+                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span>${item.p.exampleCapsule ? '查看原理範例' : '💡 圖表原理解析'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 圖表說明雙語展示 -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <div class="space-y-1">
+                  <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                    <i data-lucide="file-text" class="w-3 h-3 text-slate-400"></i>
+                    <span>圖表原始說明 (English Caption)</span>
+                  </span>
+                  <div class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">
+                    ${formatAcademicParagraphHtml(item.p.originalText)}
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1">
+                    <i data-lucide="languages" class="w-3 h-3 text-sky-400"></i>
+                    <span>學術譯文說明 (繁體中文)</span>
+                  </span>
+                  <div class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">
+                    ${
+                      item.p.translatedText
+                        ? `<div class="space-y-1">${formatAcademicParagraphHtml(item.p.translatedText)}</div>`
+                        : `<div class="py-1">
+                            <button type="button" onclick="translateSingleParagraph(${item.idx})" class="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-xl transition active:scale-95">
+                              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                              <span>點擊翻譯圖表與實驗數據說明</span>
+                            </button>
+                           </div>`
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- 專屬秒懂範例卡片容器 -->
+              <div id="conceptCard-${item.idx}" class="hidden"></div>
+            </div>
+          `;
+        });
+
+        mediaHtml += `</div>`;
+        mediaContainer.innerHTML = mediaHtml;
+      }
+    }
+
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (mediaContainer && typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(mediaContainer, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false },
+          ],
+          throwOnError: false,
+        });
+      } catch (e) {}
+    }
+    return;
+  }
+
+  // ========================================================
+  // 分流模式 2 & 3: 正文精讀 (Text Stream) 或 全部混排 (All)
+  // ========================================================
+  if (mediaContainer) mediaContainer.classList.add('hidden');
+  listContainer.classList.remove('hidden');
 
   let html = '';
   currentDualPaperRecord.paragraphs.forEach((p, idx) => {
     const isHeading = p.type === 'heading';
-    const isCaption = p.type === 'caption';
+    const isCaption = p.type === 'caption' || /^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
     const hasConcepts = p.detectedConcepts && p.detectedConcepts.length > 0;
+
+    // 若在「正文精讀」模式下，徹底過濾圖表與表格 Caption，確保正文閱讀不中斷
+    if (currentPdfStreamFilter === 'text' && isCaption) {
+      return;
+    }
 
     if (isHeading) {
       html += `
-        <div class="pt-4 pb-2 border-b border-slate-700/80">
+        <div id="paraCard-${idx}" class="pt-4 pb-2 border-b border-slate-700/80">
           <span class="text-[10px] uppercase font-bold tracking-wider text-sky-400">章節標題 #${idx + 1}</span>
           <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5">
             ${p.originalText}
@@ -341,8 +565,26 @@ export function renderDualStreamView(): void {
         ? 'space-y-2'
         : 'space-y-3';
 
+    // 檢測段落中是否引用了圖表，並生成一鍵查看膠囊
+    const figMatches = Array.from(p.originalText.matchAll(/\b(Figure\s+[0-9A-Za-z.]+|Fig\.\s*[0-9A-Za-z.]+|Table\s+[0-9A-Za-z.]+)\b/gi));
+    let figureChipsHtml = '';
+    if (figMatches.length > 0) {
+      const uniqueFigs = Array.from(new Set(figMatches.map(m => m[0].trim())));
+      figureChipsHtml = `
+        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+          <span class="text-[10px] text-slate-500 font-medium">段落引用：</span>
+          ${uniqueFigs.map(figLabel => `
+            <button type="button" onclick="inspectFigureTable('${figLabel}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold transition active:scale-95" title="點擊直接查看 ${figLabel} 專屬數據與解析">
+              <i data-lucide="bar-chart-2" class="w-3 h-3 text-indigo-400"></i>
+              <span>查看 ${figLabel} 專屬圖表數據</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
     html += `
-      <div class="bg-slate-800/60 hover:bg-slate-800/90 border border-slate-700/70 hover:border-slate-600 rounded-2xl p-4 transition group space-y-3">
+      <div id="paraCard-${idx}" class="bg-slate-800/60 hover:bg-slate-800/90 border ${isCaption ? 'border-indigo-500/40 bg-indigo-950/20' : 'border-slate-700/70 hover:border-slate-600'} rounded-2xl p-4 transition group space-y-3">
         <div class="flex items-center justify-between text-[11px] text-slate-400 pb-1.5 border-b border-slate-700/50">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-md bg-slate-900 font-mono text-[10px] text-slate-400 font-bold">#${idx + 1}</span>
@@ -398,6 +640,8 @@ export function renderDualStreamView(): void {
             }</div>
           </div>
         </div>
+
+        ${figureChipsHtml}
 
         <div id="conceptCard-${idx}" class="hidden"></div>
       </div>
