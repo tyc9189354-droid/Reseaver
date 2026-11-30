@@ -1,5 +1,5 @@
 // Reseaver Service Worker with Over-The-Air (OTA) Live Sync
-const CACHE_VERSION = 'reseaver-v1.4.6';
+const CACHE_VERSION = 'reseaver-v1.5.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -53,8 +53,8 @@ self.addEventListener('fetch', (event) => {
   // 只處理 GET 請求
   if (request.method !== 'GET') return;
 
-  // 如果是 HTML 頁面，優先強制從網路獲取最新版，失敗才讀取離線快取
-  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+  // 如果是 HTML 頁面或核心腳本，優先強制從網路獲取最新版，失敗才讀取離線快取
+  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html') || request.url.includes('reseaver.js')) {
     event.respondWith(
       fetch(new Request(request.url, { cache: 'no-cache' }))
         .then((response) => {
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => {
-          return caches.match('./index.html');
+          return caches.match(request);
         })
     );
     return;

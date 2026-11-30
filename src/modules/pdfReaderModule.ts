@@ -161,6 +161,134 @@ export function resetPdfReader(): void {
   if (input) input.value = '';
 }
 
+/**
+ * 智能學術段落渲染器：安全轉義 HTML 同時完整保留 LaTeX 數學公式，並確保重要數學式獨立一行展示
+ */
+export function formatAcademicParagraphHtml(text: string): string {
+  if (!text) return '';
+
+  // 1. 抽取並保護公式標記，避免 HTML 轉義破壞 LaTeX 特殊符號 (如 &amp; 破壞矩陣)
+  const mathTokens: { token: string; raw: string; isDisplay: boolean }[] = [];
+  let tokenCounter = 0;
+
+  // 匹配區塊級公式 $$ ... $$ 或 \[ ... \]
+  let processed = text.replace(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/g, (match) => {
+    const token = `___ACAD_MATH_BLOCK_${++tokenCounter}___`;
+    mathTokens.push({ token, raw: match.trim(), isDisplay: true });
+    return `\n${token}\n`;
+  });
+
+  // 匹配行內公式 $ ... $ 或 \( ... \)
+  processed = processed.replace(/(\$(?!\s)[^\$\n]+?(?<!\s)\$|\\\([\s\S]*?\\\))/g, (match) => {
+    // 若行內公式包含大型矩陣或長等式，提升為獨立行顯示
+    const isBigEquation =
+      match.includes('\\begin{') ||
+      match.includes('\\frac') ||
+      match.includes('\\sum') ||
+      (match.includes('=') && match.length > 25);
+    const token = `___ACAD_MATH_INLINE_${++tokenCounter}___`;
+    mathTokens.push({ token, raw: match.trim(), isDisplay: isBigEquation });
+    return isBigEquation ? `\n${token}\n` : token;
+  });
+
+  // 2. 逐行安全處理與組裝
+  const rawLines = processed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const resultHtmlParts: string[] = [];
+
+  for (const line of rawLines) {
+    // 檢查是否正好是獨立公式 Token
+    const matchedToken = mathTokens.find((mt) => mt.token === line);
+    if (matchedToken) {
+      let formula = matchedToken.raw;
+      // 標準化成 $$ ... $$ 以便 KaTeX 渲染獨立區塊
+      if (formula.startsWith('\\[') && formula.endsWith('\\]')) {
+        formula = '$$' + formula.slice(2, -2) + '$$';
+      } else if (!formula.startsWith('$$')) {
+        formula = '$$' + formula.replace(/^\$|\$$/g, '') + '$$';
+      }
+      resultHtmlParts.push(
+        `<div class="my-2.5 py-2 px-3 bg-slate-900/90 rounded-xl border border-sky-500/30 text-center text-sky-200 overflow-x-auto shadow-inner text-xs sm:text-sm font-mono select-all">${formula}</div>`
+      );
+      continue;
+    }
+
+    // 一般文字行 (其中可能內嵌微小變數公式)
+    let escapedLine = escapeHtml(line);
+
+    // 還原行內公式 (不對公式內部 LaTeX 進行轉義)
+    mathTokens.forEach((mt) => {
+      if (escapedLine.includes(mt.token)) {
+        if (mt.isDisplay) {
+          let formula = mt.raw;
+          if (!formula.startsWith('$$')) {
+            formula = '$$' + formula.replace(/^\$|\$$/g, '') + '$$';
+          }
+          escapedLine = escapedLine.replace(
+            mt.token,
+            `<div class="my-2.5 py-2 px-3 bg-slate-900/90 rounded-xl border border-sky-500/30 text-center text-sky-200 overflow-x-auto shadow-inner text-xs sm:text-sm font-mono select-all">${formula}</div>`
+          );
+        } else {
+          escapedLine = escapedLine.replace(mt.token, mt.raw);
+        }
+      }
+    });
+
+    resultHtmlParts.push(`<div class="mb-1 leading-relaxed">${escapedLine}</div>`);
+  }
+
+  return resultHtmlParts.join('');
+}
+
+/**
+ * 格式化秒懂範例推演步驟：將每個重要數學式獨立成一行展示，並保留 KaTeX 原始碼不被轉義
+ */
+export function formatToyStepHtml(stepText: string): string {
+  if (!stepText) return '';
+
+  const mathBlocks: { token: string; raw: string }[] = [];
+  let counter = 0;
+
+  let textWithTokens = stepText.replace(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/g, (match) => {
+    const token = `__TOY_BLOCK_${++counter}__`;
+    mathBlocks.push({ token, raw: match.trim() });
+    return `\n${token}\n`;
+  });
+
+  // 如果行內公式包含矩陣 \begin{bmatrix} 或長等式，抽離成獨立行
+  textWithTokens = textWithTokens.replace(/(\$(?!\s)[^\$\n]+?(?<!\s)\$)/g, (match) => {
+    if (match.includes('\\begin{') || (match.includes('=') && match.length > 20)) {
+      const token = `__TOY_BLOCK_${++counter}__`;
+      mathBlocks.push({ token, raw: '$$' + match.replace(/^\$|\$$/g, '') + '$$' });
+      return `\n${token}\n`;
+    }
+    return match;
+  });
+
+  const lines = textWithTokens.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const htmlParts: string[] = [];
+
+  for (const line of lines) {
+    const blockMatch = mathBlocks.find((mb) => mb.token === line);
+    if (blockMatch) {
+      let formula = blockMatch.raw;
+      if (!formula.startsWith('$$')) {
+        formula = '$$' + formula.replace(/^\$|\$$/g, '') + '$$';
+      }
+      htmlParts.push(
+        `<div class="my-2 py-2 px-3 bg-slate-950/90 rounded-xl border border-emerald-500/35 text-center text-emerald-300 overflow-x-auto font-mono text-xs shadow-inner select-all">${formula}</div>`
+      );
+    } else {
+      let escaped = escapeHtml(line);
+      mathBlocks.forEach((mb) => {
+        escaped = escaped.replace(mb.token, mb.raw);
+      });
+      htmlParts.push(`<div class="text-xs text-slate-200 leading-relaxed font-sans">${escaped}</div>`);
+    }
+  }
+
+  return htmlParts.join('');
+}
+
 export function renderDualStreamView(): void {
   if (!currentDualPaperRecord) return;
   const listContainer = document.getElementById('pdfDualParagraphsList');
@@ -172,6 +300,10 @@ export function renderDualStreamView(): void {
   const totalMediaEl = document.getElementById('pdfTotalMediaCount');
 
   if (titleEl) titleEl.textContent = currentDualPaperRecord.title;
+  const activeTitleEl = document.getElementById('pdfActiveDocTitle');
+  if (activeTitleEl) {
+    activeTitleEl.textContent = `文獻：${currentDualPaperRecord.title} · 共 ${currentDualPaperRecord.paragraphs.length} 段落 · 雙語精讀`;
+  }
   if (totalParasEl) totalParasEl.textContent = currentDualPaperRecord.paragraphs.length.toString();
 
   let formulaCount = 0;
@@ -240,9 +372,9 @@ export function renderDualStreamView(): void {
               ? `
             <div class="space-y-1">
               <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">原文 (English)</span>
-              <p class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">${escapeHtml(
+              <div class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">${formatAcademicParagraphHtml(
                 p.originalText
-              )}</p>
+              )}</div>
             </div>
           `
               : ''
@@ -256,7 +388,7 @@ export function renderDualStreamView(): void {
             }
             <div class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${
               p.translatedText
-                ? `<p>${escapeHtml(p.translatedText)}</p>`
+                ? `<div class="space-y-1">${formatAcademicParagraphHtml(p.translatedText)}</div>`
                 : `<div class="py-1">
                     <button type="button" onclick="translateSingleParagraph(${idx})" class="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-xl transition active:scale-95">
                       <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -267,7 +399,7 @@ export function renderDualStreamView(): void {
           </div>
         </div>
 
-        <div id="conceptCard-${idx}" class="${p.exampleCapsule ? '' : 'hidden'}"></div>
+        <div id="conceptCard-${idx}" class="hidden"></div>
       </div>
     `;
   });
@@ -297,21 +429,58 @@ export function copyDualParagraph(idx: number): void {
   navigator.clipboard.writeText(text).then(() => showToast('📋 已複製該段落雙語對照！'));
 }
 
-export function fetchConceptExampleForParagraph(idx: number): void {
+export async function fetchConceptExampleForParagraph(idx: number): Promise<void> {
   if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
   const p = currentDualPaperRecord.paragraphs[idx];
   const cardEl = document.getElementById(`conceptCard-${idx}`);
   if (!cardEl) return;
 
   if (p.exampleCapsule) {
-    cardEl.classList.toggle('hidden');
-    renderSingleConceptCard(idx, p.exampleCapsule);
+    if (!cardEl.innerHTML.trim() || cardEl.classList.contains('hidden')) {
+      cardEl.classList.remove('hidden');
+      renderSingleConceptCard(idx, p.exampleCapsule);
+    } else {
+      cardEl.classList.add('hidden');
+    }
     return;
   }
 
-  // 自動生成秒懂範例
+  const detected = p.detectedConcepts && p.detectedConcepts.length > 0
+    ? p.detectedConcepts[0]
+    : PaperTranslateService.detectConceptsFromText(p.originalText)[0] || 'Academic Concept';
+
+  const apiKey = StorageService.getGeminiApiKey();
+
+  if (apiKey && apiKey.trim()) {
+    // 具有 Gemini Key 時，優先使用 AI 進行段落專屬客製提煉
+    cardEl.classList.remove('hidden');
+    cardEl.innerHTML = `
+      <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
+        <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+        <span class="text-xs text-sky-200 font-medium">AI 正在深度解析該段落並客製「秒懂範例膠囊」與數值推演...</span>
+      </div>
+    `;
+
+    try {
+      const aiCapsule = await PaperTranslateService.generateConceptExample(
+        detected,
+        p.originalText,
+        apiKey.trim()
+      );
+      if (aiCapsule && aiCapsule.toyExample) {
+        p.exampleCapsule = aiCapsule;
+        renderSingleConceptCard(idx, p.exampleCapsule);
+        showToast('🎉 AI 客製秒懂範例與數值推演已生成！');
+        return;
+      }
+    } catch (err) {
+      console.warn('AI 生成秒懂範例失敗，自動平滑切換至專屬本地演算法庫：', err);
+    }
+  }
+
+  // 離線或本地回退生成
   p.exampleCapsule = PaperTranslateService.generateLocalToyExample(
-    p.detectedConcepts?.[0] || 'Attention Mechanism',
+    detected,
     p.originalText
   );
   cardEl.classList.remove('hidden');
@@ -319,11 +488,58 @@ export function fetchConceptExampleForParagraph(idx: number): void {
   showToast('💡 秒懂範例與 Toy Example 已生成！');
 }
 
+export async function regenerateConceptExampleWithAi(idx: number): Promise<void> {
+  if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
+  const p = currentDualPaperRecord.paragraphs[idx];
+  const cardEl = document.getElementById(`conceptCard-${idx}`);
+  if (!cardEl) return;
+
+  const apiKey = StorageService.getGeminiApiKey();
+  if (!apiKey || !apiKey.trim()) {
+    if (confirm('💡 尚未設定個人專屬 Gemini API Key！\n\n是否前往設定 API Key 以啟用深度 AI 客製化生成？')) {
+      if (typeof (window as any).openGeminiApiKeyModal === 'function') {
+        (window as any).openGeminiApiKeyModal();
+      }
+    }
+    return;
+  }
+
+  const detected = p.detectedConcepts && p.detectedConcepts.length > 0
+    ? p.detectedConcepts[0]
+    : PaperTranslateService.detectConceptsFromText(p.originalText)[0] || 'Academic Concept';
+
+  cardEl.classList.remove('hidden');
+  cardEl.innerHTML = `
+    <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
+      <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+      <span class="text-xs text-sky-200 font-medium">AI 正在為本段落重新提煉最新秒懂範例與獨立公式推演...</span>
+    </div>
+  `;
+
+  try {
+    const aiCapsule = await PaperTranslateService.generateConceptExample(
+      detected,
+      p.originalText,
+      apiKey.trim()
+    );
+    p.exampleCapsule = aiCapsule;
+    renderSingleConceptCard(idx, p.exampleCapsule);
+    showToast('✨ AI 重新生成客製秒懂範例成功！');
+  } catch (err: any) {
+    console.error('AI 重新生成失敗：', err);
+    p.exampleCapsule = PaperTranslateService.generateLocalToyExample(detected, p.originalText);
+    renderSingleConceptCard(idx, p.exampleCapsule);
+    showToast('⚠️ AI 連線異常，已還原為專屬本地推演範例');
+  }
+}
+
 export function renderSingleConceptCard(paraIndex: number, capsule: any): void {
   const cardContainer = document.getElementById(`conceptCard-${paraIndex}`);
   if (!cardContainer) return;
 
   const codeEscaped = escapeHtml(capsule.codeSnippet?.code || '');
+  const analogyFormatted = formatToyStepHtml(capsule.analogy || '');
+  const resultSummaryFormatted = formatToyStepHtml(capsule.toyExample?.resultSummary || '');
 
   cardContainer.innerHTML = `
     <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-4 shadow-xl space-y-3.5 transition">
@@ -336,9 +552,15 @@ export function renderSingleConceptCard(paraIndex: number, capsule: any): void {
             💡 核心概念秒懂範例：<span class="text-sky-300">${capsule.conceptName}</span>
           </h4>
         </div>
-        <button type="button" onclick="document.getElementById('conceptCard-${paraIndex}').classList.add('hidden')" class="text-slate-400 hover:text-white p-1">
-          <i data-lucide="chevron-up" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="regenerateConceptExampleWithAi(${paraIndex})" class="text-[11px] text-sky-300 hover:text-white px-2 py-0.5 rounded-md bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 flex items-center gap-1 transition" title="以個人 Gemini Key 重新生成本段專屬範例">
+            <i data-lucide="sparkles" class="w-3 h-3 text-amber-400"></i>
+            <span>AI 重生</span>
+          </button>
+          <button type="button" onclick="document.getElementById('conceptCard-${paraIndex}').classList.add('hidden')" class="text-slate-400 hover:text-white p-1" title="收合範例卡">
+            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
       <div class="space-y-1">
@@ -346,9 +568,9 @@ export function renderSingleConceptCard(paraIndex: number, capsule: any): void {
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
           直覺生活化比喻 (Intuitive Analogy)
         </span>
-        <p class="text-xs text-slate-200 leading-relaxed bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-          ${capsule.analogy}
-        </p>
+        <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+          ${analogyFormatted}
+        </div>
       </div>
 
       <div class="space-y-1">
@@ -358,15 +580,24 @@ export function renderSingleConceptCard(paraIndex: number, capsule: any): void {
             capsule.toyExample.title
           }</span>
         </span>
-        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1.5 text-xs text-slate-300 font-mono">
+        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-2 text-xs text-slate-300">
           ${capsule.toyExample.steps
             .map(
-              (st: string) =>
-                `<div class="flex items-start gap-1.5"><span class="text-emerald-400">•</span><span>${st}</span></div>`
+              (st: string, sIdx: number) => `
+                <div class="border-b border-slate-800/60 pb-2 last:border-0 last:pb-0">
+                  <div class="flex items-start gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold mt-0.5">Step ${sIdx + 1}</span>
+                    <div class="flex-1 space-y-1">
+                      ${formatToyStepHtml(st)}
+                    </div>
+                  </div>
+                </div>
+              `
             )
             .join('')}
-          <div class="pt-1 text-[11px] text-slate-400 font-sans border-t border-slate-800/80 flex items-center gap-1">
-            <strong class="text-emerald-300">結論：</strong>${capsule.toyExample.resultSummary}
+          <div class="pt-2 text-[11px] text-slate-300 font-sans border-t border-slate-800/80">
+            <strong class="text-emerald-300 mr-1">結論：</strong>
+            ${resultSummaryFormatted}
           </div>
         </div>
       </div>
@@ -393,7 +624,25 @@ export function renderSingleConceptCard(paraIndex: number, capsule: any): void {
       }
     </div>
   `;
+
   if (typeof lucide !== 'undefined') lucide.createIcons();
+
+  // 渲染卡片內部的 KaTeX 數學公式
+  if (typeof renderMathInElement === 'function') {
+    try {
+      renderMathInElement(cardContainer, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+        ],
+        throwOnError: false,
+      });
+    } catch (e) {
+      console.warn('KaTeX render error in Concept Card:', e);
+    }
+  }
 }
 
 export function saveAsPaperCapsuleFromDual(): void {
@@ -480,21 +729,37 @@ Instead of performing a single attention function with $d_{\\text{model}}$-dimen
 
   const paragraphs = PaperTranslateService.parseRawTextToParagraphs(sampleText, 'Attention Is All You Need');
 
+  // Paragraph 0: Abstract (Transformer Architecture)
   paragraphs[0].translatedText =
     '摘要 (Abstract)\n主流的序列轉換模型大多基於包含編碼器與解碼器的複雜循環神經網路 (RNN) 或卷積神經網路 (CNN)。表現最頂尖的模型同樣透過注意力機制 (Attention Mechanism) 連接編碼器與解碼器。我們提出了一種全新的簡潔網路架構——Transformer，它完全僅基於注意力機制，徹底捨棄了循環與卷積結構。';
+  paragraphs[0].exampleCapsule = PaperTranslateService.generateLocalToyExample(
+    'Transformer Architecture',
+    paragraphs[0].originalText
+  );
 
+  // Paragraph 1: 3.2 Scaled Dot-Product Attention
   paragraphs[1].translatedText =
     '3.2 縮放點積注意力機制 (Scaled Dot-Product Attention)\n我們將此特定的注意力形式稱為「縮放點積注意力 (Scaled Dot-Product Attention)」。輸入包含維度為 $d_k$ 的查詢向量 (Query) 與鍵向量 (Key)，以及維度為 $d_v$ 的數值向量 (Value)。我們計算查詢與所有鍵的點積，各除以 $\\sqrt{d_k}$，再應用 Softmax 函數計算數值的權重矩陣：\n$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$';
-
   paragraphs[1].exampleCapsule = PaperTranslateService.generateLocalToyExample(
     'Scaled Dot-Product Attention',
     paragraphs[1].originalText
   );
 
+  // Paragraph 2: Figure 2 Architecture
   paragraphs[2].translatedText =
     '圖 2：(左) 縮放點積注意力架構。(右) 多頭注意力機制由數個並行的注意力層組成。';
+  paragraphs[2].exampleCapsule = PaperTranslateService.generateLocalToyExample(
+    'Attention Architecture',
+    paragraphs[2].originalText
+  );
+
+  // Paragraph 3: 3.2.2 Multi-Head Attention
   paragraphs[3].translatedText =
-    '3.2.2 多頭注意力機制 (Multi-Head Attention)\n相較於僅執行單一注意力函數，我們發現將查詢、鍵與數值分別進行 $h$ 次不同的線性投影至較低維度，並平行執行注意力計算，能讓模型同時關注不同子空間中的表徵資訊，具備更豐富的特徵表達能力。';
+    '3.2.2 多頭注意力機制 (Multi-Head Attention)\n相較於僅執行單一注意力函數，我們發現將查詢、鍵與數值分別進行 $h$ 次不同的線性投影至較低維度，並平行執行注意力計算，能讓模型同時關注不同子空間中的表徵資訊，具備更豐富的特徵表達能力：\n$$\\text{MultiHead}(Q, K, V) = \\text{Concat}(\\text{head}_1, \\dots, \\text{head}_h)W^O$$';
+  paragraphs[3].exampleCapsule = PaperTranslateService.generateLocalToyExample(
+    'Multi-Head Attention',
+    paragraphs[3].originalText
+  );
 
   currentDualPaperRecord = {
     id: 'sample-attention',
