@@ -30,9 +30,6 @@ export function setActiveMeetingId(id: string): void {
   if (typeof (window as any).generateReportFromLogs === 'function') {
     (window as any).generateReportFromLogs();
   }
-  if (typeof (window as any).triggerPersonalCloudSync === 'function') {
-    (window as any).triggerPersonalCloudSync();
-  }
 }
 
 export function getSimpleCountdown(timeStr: string, repeatWeekly = true): { badge: string } {
@@ -135,6 +132,28 @@ export function openMeetingModal(): void {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
+export function editActiveMeetingTime(): void {
+  const activeId = getActiveMeetingId();
+  openMeetingModal();
+  if (activeId) {
+    editMeetingItem(activeId);
+    const timeInput = document.getElementById('meetTimeInput') as HTMLInputElement | null;
+    if (timeInput) setTimeout(() => timeInput.focus(), 60);
+  }
+}
+
+export function adjustMeetingTimeOffset(minutesOffset: number): void {
+  const timeInput = document.getElementById('meetTimeInput') as HTMLInputElement | null;
+  if (!timeInput) return;
+  const baseDate = timeInput.value ? new Date(timeInput.value) : new Date();
+  if (isNaN(baseDate.getTime())) return;
+  baseDate.setMinutes(baseDate.getMinutes() + minutesOffset);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  timeInput.value = `${baseDate.getFullYear()}-${pad(baseDate.getMonth() + 1)}-${pad(
+    baseDate.getDate()
+  )}T${pad(baseDate.getHours())}:${pad(baseDate.getMinutes())}`;
+}
+
 export function closeMeetingModal(): void {
   const modal = document.getElementById('meetingModal');
   if (modal) modal.classList.add('hidden');
@@ -144,7 +163,7 @@ export function closeMeetingModal(): void {
 export function renderMeetingListInModal(): void {
   const meetings = getStoredMeetings();
   const activeId = getActiveMeetingId();
-  const container = document.getElementById('modalMeetingList');
+  const container = document.getElementById('meetingListContainer');
   const label = document.getElementById('meetingCountLabel');
   if (label) label.textContent = meetings.length.toString();
   if (!container) return;
@@ -232,6 +251,9 @@ export function saveMeetingItem(): void {
   saveStoredMeetings(meetings);
   resetMeetingForm();
   renderMeetingListInModal();
+  if (typeof (window as any).generateReportFromLogs === 'function') {
+    (window as any).generateReportFromLogs(false);
+  }
 }
 
 export function editMeetingItem(id: string): void {

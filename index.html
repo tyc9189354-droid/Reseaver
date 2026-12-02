@@ -317,6 +317,10 @@
                         <i data-lucide="mic" class="w-3 h-3"></i>
                         <span>速記摘要</span>
                       </button>
+                      <button onclick="editActiveMeetingTime()" class="text-[10px] font-semibold text-sky-300 hover:text-white bg-sky-950/80 hover:bg-sky-900/80 px-2 py-0.5 rounded-lg border border-sky-500/30 flex items-center gap-1 transition" title="快速調整目前會議時間">
+                        <i data-lucide="clock" class="w-3 h-3"></i>
+                        <span>調整時間</span>
+                      </button>
                       <button onclick="openMeetingModal()" class="text-[10px] font-semibold text-indigo-300 hover:text-white bg-indigo-950/80 hover:bg-indigo-900/80 px-2 py-0.5 rounded-lg border border-indigo-500/30 flex items-center gap-1 transition">
                         <i data-lucide="calendar" class="w-3 h-3"></i>
                         <span>自訂會議</span>
@@ -2109,6 +2113,14 @@
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">目標日期與時間</label>
           <input id="meetTimeInput" type="datetime-local" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 [color-scheme:dark]">
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <span class="text-[10px] text-slate-500">快捷微調：</span>
+            <button type="button" onclick="adjustMeetingTimeOffset(-60)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition">-1小時</button>
+            <button type="button" onclick="adjustMeetingTimeOffset(30)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition">+30分</button>
+            <button type="button" onclick="adjustMeetingTimeOffset(60)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition">+1小時</button>
+            <button type="button" onclick="adjustMeetingTimeOffset(1440)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition">+1天</button>
+            <button type="button" onclick="adjustMeetingTimeOffset(10080)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700 transition">+1週</button>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 pt-1">

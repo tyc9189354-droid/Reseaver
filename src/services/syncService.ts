@@ -131,10 +131,7 @@ export const SyncService = {
       }
     }
 
-    if (remote.activeMeetingId && remote.activeMeetingId !== current.activeMeetingId) {
-      localStorage.setItem(STORAGE_KEY_ACTIVE_MEETING, remote.activeMeetingId);
-      hasUpdates = true;
-    }
+    // 切換當前檢視會議屬於本機介面動作，不進行跨裝置同步覆蓋
 
     return {
       addedLogs: mergedLogs.added,
