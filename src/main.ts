@@ -177,6 +177,8 @@ import {
   triggerAutoSyncPush,
   triggerPersonalCloudSync,
   connectGoogleDriveAuth,
+  checkAndSyncFromCloud,
+  updateCloudSyncStatusUI,
   initGmailSyncOnStartup,
 } from './modules/syncModule';
 
@@ -456,6 +458,8 @@ const exportedGlobals = {
   triggerAutoSyncPush,
   triggerPersonalCloudSync,
   connectGoogleDriveAuth,
+  checkAndSyncFromCloud,
+  updateCloudSyncStatusUI,
   initGmailSyncOnStartup,
 
   // Auth

@@ -206,7 +206,9 @@ export interface ReseaverSyncPayload {
   papers: PaperCapsule[];
   labLogs: LabLogEntry[];
   adminSops?: AdminSopItem[];
+  adminSnippets?: AdminSnippetItem[];
   minutes?: MeetingMinuteRecord[];
+  reportDraft?: any;
 }
 
 // --- 使用者帳號與 SSO ---

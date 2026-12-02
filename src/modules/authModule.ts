@@ -19,6 +19,8 @@ import {
   getPeerInstance,
   setPeerInstance,
   setActiveSyncConn,
+  checkAndSyncFromCloud,
+  updateCloudSyncStatusUI,
 } from './syncModule';
 import { updatePaperApiKeyBadge } from './paperCapsuleModule';
 
@@ -86,6 +88,7 @@ export function updateHeaderAccountUI(): void {
 
   updatePersonalCloudStats();
   updatePaperApiKeyBadge();
+  updateCloudSyncStatusUI();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -236,6 +239,7 @@ export async function handleAccountLogin(event?: Event): Promise<void> {
   updateHeaderAccountUI();
   closeLoginModal();
   showToast(`🎉 登入成功！歡迎回來，${account}`);
+  checkAndSyncFromCloud(false);
 }
 
 /**
@@ -437,6 +441,7 @@ export function applyGoogleLoginSuccess(email: string, name?: string, picture?: 
   initGmailPeer(email);
   updateHeaderAccountUI();
   showToast(`🎉 Google 帳戶登入成功！已連線：${email}`);
+  checkAndSyncFromCloud(false);
 }
 
 export function setupGoogleOAuthClientId(): void {
@@ -464,6 +469,7 @@ export function openUserProfileModal(): void {
   applyDeviceEnvironment();
   updatePersonalCloudStats();
   updatePaperApiKeyBadge();
+  updateCloudSyncStatusUI();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -510,7 +516,8 @@ export async function triggerProfileDirectSync(): Promise<void> {
   if (btnText) btnText.textContent = '跨裝置連線同步中...';
   if (btn) btn.disabled = true;
 
-  showToast('正在建立雙向即時跨裝置連線...');
+  showToast('正在與雲端及跨裝置比對版本並同步...');
+  checkAndSyncFromCloud(false);
 
   let peer = getPeerInstance();
   if (!peer || peer.destroyed) {

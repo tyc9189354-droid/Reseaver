@@ -283,6 +283,9 @@ export function saveReportDraft(): void {
     updatedAt: new Date().toISOString(),
   };
   localStorage.setItem(STORAGE_KEY_REPORT_DRAFT, JSON.stringify(draft));
+  if (typeof (window as any).triggerPersonalCloudSync === 'function') {
+    (window as any).triggerPersonalCloudSync();
+  }
 }
 
 export function setupReportAutoSave(): void {

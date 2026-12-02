@@ -21,6 +21,8 @@ export const STORAGE_KEY_REPORT_DRAFT = 'reseaver_report_draft_v1';
 export const STORAGE_KEY_GEMINI_KEY = 'reseaver_gemini_api_key';
 export const STORAGE_KEY_SHARED_AI_TIMESTAMP = 'reseaver_shared_ai_last_call';
 export const STORAGE_KEY_DUAL_PAPERS = 'reseaver_dual_paper_records';
+export const STORAGE_KEY_LOCAL_UPDATED_AT = 'reseaver_local_updated_at';
+export const STORAGE_KEY_CLOUD_LAST_SYNC = 'reseaver_cloud_last_sync';
 export const CLEAN_INIT_FLAG = 'reseaver_clean_slate_applied_v1';
 
 export const DEFAULT_GEMINI_API_KEY = atob('QVEuQWI4Uk42SXlFU0g0dmNHSXZDRFJPQUFxaGwyS3pxQzNra0RtSDQ0SUh1NnNHYXJ0Z2c=');
