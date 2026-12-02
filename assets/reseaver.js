@@ -715,7 +715,7 @@ if(isCryptoOrSec){
   };
 }
 const mlist=[`如同高鐵信號調度系統：該機制專門為「${s}」建立專屬訊號閉塞區間，將混亂的高頻並行資料流有序排隊，防止前後時序衝突與資源搶佔！`,`如同光學稜鏡的分光折射：該機制將「${s}」中的高維複合特徵精準拆解成不同波長頻譜，使隱藏在噪聲底下的微弱關鍵信號清晰浮現！`,`如同精密水庫的多級梯級蓄洪機制：當「${s}」遭遇爆發性巨量數據洪峰時，透過動態緩衝池平滑洩洪，確保系統下游算力平穩不崩潰！`,`如同分子生物學中的抗體鍵結受體：該機制為「${s}」量身設計特異性結構，只有高度契合的特徵模式才能觸發信號傳導，大幅降低無效計算！`,`如同分散式資料庫的 Paxos 一致性協議：在多節點平行運算「${s}」時，透過多輪投票仲裁確保所有副本數據嚴格同步一致！`,`如同熱力學系統的自發熵減與降溫退火：該機制引導「${s}」從高熵混亂的初始狀態逐步穩定收斂至全局能量最低的穩態結構！`],v1=((H%5)+1).toFixed(1),v2=(((H>>2)%4)+1).toFixed(1),v3=(((H>>4)%6)+1).toFixed(1),sfn=s.replace(/[^a-zA-Z0-9]/g,"_").toLowerCase().replace(/_+/g,"_").replace(/^_|_$/g,"")||"custom_op";return{conceptName:s,analogy:mlist[H%mlist.length],toyExample:{title:`${s}專屬特徵變換推演 (維度 d=2)`,steps:[`步驟 1: 設定輸入觀測向量 $\\mathbf{x} = \\begin{bmatrix} ${v1} & ${v2} \\end{bmatrix}$ 與適配矩陣 $\\mathbf{M}$：\n$$\\mathbf{M} = \\begin{bmatrix} ${v2} & 0.5 \\\\ 0.0 & ${v3} \\end{bmatrix}$$\n`,`步驟 2: 執行特徵映射線性變換 $\\mathbf{y} = \\mathbf{x} \\mathbf{M}$：\n$$\\mathbf{y} = \\begin{bmatrix} ${v1} & ${v2} \\end{bmatrix} \\begin{bmatrix} ${v2} & 0.5 \\\\ 0.0 & ${v3} \\end{bmatrix} = \\begin{bmatrix} ${(parseFloat(v1)*parseFloat(v2)).toFixed(2)} & ${(parseFloat(v1)*0.5+parseFloat(v2)*parseFloat(v3)).toFixed(2)} \\end{bmatrix}$$\n`,`步驟 3: 引入非線性激活抑制低權重噪聲：\n$$\\mathbf{h} = \\text{ReLU}(\\mathbf{y}) = \\begin{bmatrix} ${(Math.max(0,parseFloat(v1)*parseFloat(v2))).toFixed(2)} & ${(Math.max(0,parseFloat(v1)*0.5+parseFloat(v2)*parseFloat(v3))).toFixed(2)} \\end{bmatrix}$$\n`,`步驟 4: 計算輸出向量之 $\\ell_2$ 正規化表徵：\n$$\\mathbf{z} = \\frac{\\mathbf{h}}{\\|\\mathbf{h}\\|_2 + \\epsilon}$$\n`],resultSummary:`透過客製化特徵投影與數值穩定化映射，確保「${s}」在複雜環境下始終具備高辨識度特徵！`},codeSnippet:{language:"python",code:`import torch\nimport torch.nn.functional as F\n\ndef process_${sfn}(x, m_matrix):\n    mapped = torch.matmul(x, m_matrix)\n    activated = F.relu(mapped)\n    return F.normalize(activated, p=2, dim=-1)`,explanation:`動態適配 ${s} 核心資料流向，確保向量維度與數值穩健。`}}}
-const fe={parseRawTextToParagraphs:vs,detectConceptsFromText:Rn,generateLocalToyExample:Ss,translateParagraphBatch:ys.translateParagraphBatch,generateConceptExample:xs.generateConceptExample,exportToMarkdown:bs.exportToMarkdown};let A=null,Ne="dual",_pdfStreamFilter="text";
+const fe={parseRawTextToParagraphs:vs,detectConceptsFromText:Rn,generateLocalToyExample:Ss,translateParagraphBatch:ys.translateParagraphBatch,generateConceptExample:xs.generateConceptExample,exportToMarkdown:bs.exportToMarkdown};let A=null,Ne="paper",_pdfStreamFilter="text";
 function setPdfStreamFilter(e){
   _pdfStreamFilter=e;
   ["text","media","all"].forEach(t=>{
@@ -740,7 +740,7 @@ function jumpToParagraph(e){
     t&&(t.scrollIntoView({behavior:"smooth",block:"center"}),t.classList.add("ring-2","ring-sky-400"),setTimeout(()=>{t.classList.remove("ring-2","ring-sky-400")},2e3));
   },120);
 }
-function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.classList.remove("hidden"),document.body.style.overflow="hidden",typeof lucide<"u"&&lucide.createIcons())}function Is(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.classList.add("hidden"),document.body.style.overflow="")}function Es(){const e=document.getElementById("pdfCustomTextContainer");e&&e.classList.toggle("hidden")}function $s(e){Ne=e,["dual","stacked","mono"].forEach(t=>{const n=document.getElementById(`pdfModeBtn-${t}`);n&&(t===e?n.className="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1":n.className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1")}),he()}function ks(e){e.preventDefault();const t=document.getElementById("pdfDropArea");t&&t.classList.add("border-sky-400","bg-sky-950/20")}function On(e){e.preventDefault();const t=document.getElementById("pdfDropArea");t&&t.classList.remove("border-sky-400","bg-sky-950/20")}function Ts(e){e.preventDefault(),On(e),e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length>0&&Lt(e.dataTransfer.files[0])}function As(e){const t=e.target;t.files&&t.files.length>0&&Lt(t.files[0])}async function Lt(e){var o;const t=document.getElementById("pdfUploadSection"),n=document.getElementById("pdfTranslateProgress");t&&t.classList.add("hidden"),n&&n.classList.remove("hidden"),rt(1,25,"正在解析 PDF 排版與段落串流...");try{let s=[];if(e.name.endsWith(".txt")||e.name.endsWith(".md")){const i=await e.text();s=fe.parseRawTextToParagraphs(i,e.name)}else s=await Bs(e);rt(2,50,"偵測數學公式與核心術語，建立雙語段落映射..."),A={id:`dual-${Date.now()}`,filename:e.name,title:e.name.replace(/\.[^/.]+$/,""),totalPages:1,createdAt:new Date().toISOString(),domain:((o=document.getElementById("pdfDomainSelect"))==null?void 0:o.value)||"cs_ai",paragraphs:s,mediaList:[],keyTerms:[]},rt(3,75,"段落與公式保護完成，正在建構雙語視圖..."),setTimeout(()=>{rt(4,100,"完成！"),n&&n.classList.add("hidden");const i=document.getElementById("pdfDualReaderView");i&&i.classList.remove("hidden"),he()},400)}catch(s){console.error("PDF 解析失敗：",s),alert("PDF 解析異常："+s.message),Nn()}}async function Bs(e){if(typeof window.pdfjsLib>"u")throw new Error("PDF.js 函式庫尚未載入完成");const t=await e.arrayBuffer(),n=await window.pdfjsLib.getDocument({data:t}).promise;let o="";for(let s=1;s<=Math.min(n.numPages,30);s++){const r=(await(await n.getPage(s)).getTextContent()).items.map(l=>l.str);o+=r.join(" ")+`
+function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.classList.remove("hidden"),document.body.style.overflow="hidden",typeof lucide<"u"&&lucide.createIcons())}function Is(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.classList.add("hidden"),document.body.style.overflow="")}function Es(){const e=document.getElementById("pdfCustomTextContainer");e&&e.classList.toggle("hidden")}function $s(e){Ne=e,["paper","dual","stacked","mono"].forEach(t=>{const n=document.getElementById(`pdfModeBtn-${t}`);n&&(t===e?n.className="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1":n.className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1")}),he()}function ks(e){e.preventDefault();const t=document.getElementById("pdfDropArea");t&&t.classList.add("border-sky-400","bg-sky-950/20")}function On(e){e.preventDefault();const t=document.getElementById("pdfDropArea");t&&t.classList.remove("border-sky-400","bg-sky-950/20")}function Ts(e){e.preventDefault(),On(e),e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length>0&&Lt(e.dataTransfer.files[0])}function As(e){const t=e.target;t.files&&t.files.length>0&&Lt(t.files[0])}async function Lt(e){var o;const t=document.getElementById("pdfUploadSection"),n=document.getElementById("pdfTranslateProgress");t&&t.classList.add("hidden"),n&&n.classList.remove("hidden"),rt(1,25,"正在解析 PDF 排版與段落串流...");try{let s=[];if(e.name.endsWith(".txt")||e.name.endsWith(".md")){const i=await e.text();s=fe.parseRawTextToParagraphs(i,e.name)}else s=await Bs(e);rt(2,50,"偵測數學公式與核心術語，建立雙語段落映射..."),A={id:`dual-${Date.now()}`,filename:e.name,title:e.name.replace(/\.[^/.]+$/,""),totalPages:1,createdAt:new Date().toISOString(),domain:((o=document.getElementById("pdfDomainSelect"))==null?void 0:o.value)||"cs_ai",paragraphs:s,mediaList:[],keyTerms:[]},rt(3,75,"段落與公式保護完成，正在建構雙語視圖..."),setTimeout(()=>{rt(4,100,"完成！"),n&&n.classList.add("hidden");const i=document.getElementById("pdfDualReaderView");i&&i.classList.remove("hidden"),he()},400)}catch(s){console.error("PDF 解析失敗：",s),alert("PDF 解析異常："+s.message),Nn()}}async function Bs(e){if(typeof window.pdfjsLib>"u")throw new Error("PDF.js 函式庫尚未載入完成");const t=await e.arrayBuffer(),n=await window.pdfjsLib.getDocument({data:t}).promise;let o="";for(let s=1;s<=Math.min(n.numPages,30);s++){const r=(await(await n.getPage(s)).getTextContent()).items.map(l=>l.str);o+=r.join(" ")+`
 
 `}return fe.parseRawTextToParagraphs(o,e.name)}function rt(e,t,n){const o=document.getElementById("pdfProgressStageText"),s=document.getElementById("pdfProgressPercent"),i=document.getElementById("pdfProgressBarFill");o&&(o.textContent=n),s&&(s.textContent=`${t}%`),i&&(i.style.width=`${t}%`)}function Nn(){A=null;const e=document.getElementById("pdfUploadSection"),t=document.getElementById("pdfTranslateProgress"),n=document.getElementById("pdfDualReaderView"),o=document.getElementById("pdfFileInput");e&&e.classList.remove("hidden"),t&&t.classList.add("hidden"),n&&n.classList.add("hidden"),o&&(o.value="")}function he(){
   if(!A)return;
@@ -785,6 +785,7 @@ function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.cla
         mCont.innerHTML=mH;
       }
     }
+    renderBottomReferenceExamples();
     if(typeof lucide<"u")lucide.createIcons();
     if(mCont&&typeof renderMathInElement=="function"){try{renderMathInElement(mCont,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1},{left:"\\[",right:"\\]",display:!0},{left:"\\(",right:"\\)",display:!1}],throwOnError:!1})}catch{}}
     return;
@@ -792,6 +793,14 @@ function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.cla
 
   if(mCont)mCont.classList.add("hidden");
   e.classList.remove("hidden");
+
+  if(Ne==="paper"){
+    e.innerHTML=renderAcademicPaperDocumentHtml();
+    renderBottomReferenceExamples();
+    if(typeof lucide<"u")lucide.createIcons();
+    if(typeof renderMathInElement=="function")try{renderMathInElement(e,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1},{left:"\\[",right:"\\]",display:!0},{left:"\\(",right:"\\)",display:!1}],throwOnError:!1})}catch{}
+    return;
+  }
 
   let r="";
   if(A.paragraphs.forEach((l,c)=>{
@@ -828,7 +837,7 @@ function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.cla
             </button>
             <button type="button" onclick="fetchConceptExampleForParagraph(${c})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="生成生活化比喻與 Toy Example">
               <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span>${l.exampleCapsule?"查看秒懂範例":"💡 秒懂範例"}</span>
+              <span>前往參考範例</span>
             </button>
             <button type="button" onclick="copyDualParagraph(${c})" class="p-1 text-slate-400 hover:text-white rounded-lg transition" title="複製此段雙語">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -856,13 +865,104 @@ function ws(){const e=document.getElementById("pdfDualTranslateModal");e&&(e.cla
         </div>
 
         ${fChips}
-        <div id="conceptCard-${c}" class="${l.exampleCapsule?"":"hidden"}"></div>
       </div>
-    `}),e.innerHTML=r,typeof lucide<"u"&&lucide.createIcons(),typeof renderMathInElement=="function")try{renderMathInElement(e,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1},{left:"\\[",right:"\\]",display:!0},{left:"\\(",right:"\\)",display:!1}],throwOnError:!1})}catch{}}function Cs(e){if(!A||!A.paragraphs[e])return;const t=A.paragraphs[e],n=`【原文】
+    `}),e.innerHTML=r,renderBottomReferenceExamples(),typeof lucide<"u"&&lucide.createIcons(),typeof renderMathInElement=="function")try{renderMathInElement(e,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1},{left:"\\[",right:"\\]",display:!0},{left:"\\(",right:"\\)",display:!1}],throwOnError:!1})}catch{}}function renderAcademicPaperDocumentHtml(){
+  if(!A)return"";
+  const docTitle=k(A.title||"學術論文精讀");
+  const dMap={cs_ai:"資訊工程 / 密碼學與人工智慧",biomed:"生物醫學 / 臨床研究",physics_math:"物理 / 應用數學",general:"高等學術文獻"};
+  const dLabel=dMap[A.domain||"cs_ai"]||"高等學術文獻";
+  let bodyHtml="";
+  A.paragraphs.forEach((l,c)=>{
+    const isCap=l.type==="caption"||/^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(l.originalText);
+    if(_pdfStreamFilter==="text"&&isCap)return;
+    const disp=(l.translatedText&&l.translatedText.trim())?l.translatedText:l.originalText;
+    const unTrans=!l.translatedText||!l.translatedText.trim();
+    const fm=Array.from(l.originalText.matchAll(/\b(Figure\s+[0-9A-Za-z.]+|Fig\.\s*[0-9A-Za-z.]+|Table\s+[0-9A-Za-z.]+)\b/gi));
+    let fChips="";
+    if(fm.length>0){
+      const uF=Array.from(new Set(fm.map(x=>x[0].trim())));
+      fChips=`<div class="flex flex-wrap items-center gap-1.5 mt-2">${uF.map(fl=>`<button type="button" onclick="inspectFigureTable('${fl}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold transition"><i data-lucide="bar-chart-2" class="w-3 h-3 text-indigo-400"></i><span>查看 ${fl}</span></button>`).join("")}</div>`;
+    }
+    if(/^(?:摘要|Abstract)\b/i.test(disp)||/^(?:摘要|Abstract)\b/i.test(l.originalText)){
+      const cleaned=disp.replace(/^(?:摘要\s*(?:\(Abstract\))?|Abstract)\s*[:：]?\s*/i,"");
+      bodyHtml+=`<div id="paraCard-${c}" class="bg-sky-950/35 border border-sky-500/30 rounded-2xl p-5 sm:p-6 space-y-2.5 shadow-inner"><div class="flex items-center justify-between"><h3 class="text-sm sm:text-base font-extrabold text-sky-300 tracking-wide">摘要 (Abstract)</h3>${unTrans?`<button type="button" onclick="translateSingleParagraph(${c})" class="text-[11px] px-2.5 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/40 font-semibold transition">✨ 翻譯摘要</button>`:""}</div><div class="text-xs sm:text-sm text-slate-200 leading-7 font-sans selectable-text">${Wa(cleaned)}</div>${fChips}</div>`;
+      return;
+    }
+    if(/^(?:定義|定理|引理|推論|斷言|Definition|Theorem|Lemma|Corollary|Claim)\s*[0-9.]*/i.test(disp)){
+      const lines=disp.split(/\r?\n/),titleL=lines[0],restT=lines.slice(1).join("\n").trim()||disp,hasS=lines.length>1;
+      bodyHtml+=`<div id="paraCard-${c}" class="border-l-4 border-sky-400 bg-sky-950/30 border-y border-r border-sky-500/20 rounded-r-2xl p-4 sm:p-5 space-y-2 shadow-sm">${hasS?`<div class="text-xs sm:text-sm font-extrabold text-sky-300">${k(titleL)}</div>`:""}<div class="text-xs sm:text-sm text-slate-100 leading-7 font-sans selectable-text">${Wa(hasS?restT:disp)}</div>${fChips}</div>`;
+      return;
+    }
+    if(/^(?:註記|備註|Remark|Note)\s*[0-9.]*/i.test(disp)){
+      bodyHtml+=`<div id="paraCard-${c}" class="border-l-4 border-amber-400 bg-amber-950/25 border-y border-r border-amber-500/20 rounded-r-2xl p-4 sm:p-5 space-y-1.5"><div class="text-xs sm:text-sm text-amber-100/95 leading-7 font-sans selectable-text">${Wa(disp)}</div>${fChips}</div>`;
+      return;
+    }
+    if(/^(?:註腳|Footnote)\s*[0-9.]*/i.test(disp)){
+      bodyHtml+=`<div id="paraCard-${c}" class="bg-slate-800/70 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-slate-300 leading-relaxed selectable-text">${Wa(disp)}</div>`;
+      return;
+    }
+    if(l.type==="heading"||(disp.length<90&&/^[0-9]+(\.[0-9]+)*\s+/.test(disp))){
+      const isSub=/^[0-9]+\.[0-9]+/.test(disp);
+      bodyHtml+=`<div id="paraCard-${c}" class="${isSub?"pt-3":"pt-5 pb-1.5 border-b border-slate-700/80"}"><h${isSub?"4":"3"} class="${isSub?"text-sm sm:text-base font-bold text-sky-300":"text-base sm:text-lg font-extrabold text-white"} tracking-tight">${k(disp)}</h${isSub?"4":"3"}></div>`;
+      return;
+    }
+    bodyHtml+=`<div id="paraCard-${c}" class="group relative py-1"><div class="text-xs sm:text-sm text-slate-200 leading-7 font-sans selectable-text">${Wa(disp)}</div>${unTrans?`<div class="mt-1.5 flex items-center gap-2"><button type="button" onclick="translateSingleParagraph(${c})" class="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-2.5 py-1 rounded-lg transition"><i data-lucide="sparkles" class="w-3 h-3 text-amber-400"></i><span>翻譯此段 (#${c+1})</span></button></div>`:""}${fChips}</div>`;
+  });
+  return `<article class="max-w-4xl mx-auto bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6"><header class="text-center space-y-2 pb-5 border-b border-slate-700/80"><div class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1"><span>全篇繁體中文精排譯文</span><span>·</span><span>${dLabel}</span></div><h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-snug">${docTitle}</h2><p class="text-xs text-slate-400">共 ${A.paragraphs.length} 段落 · 排版感知 · 公式零變造</p></header><div class="space-y-4">${bodyHtml}</div></article>`;
+}
+function renderBottomReferenceExamples(){
+  const cont=document.getElementById("pdfReferenceExamplesSection");
+  if(!cont||!A)return;
+  const seen=new Set(),entries=[];
+  A.paragraphs.forEach((p,idx)=>{
+    const concepts=p.detectedConcepts&&p.detectedConcepts.length>0?p.detectedConcepts:fe.detectConceptsFromText(p.originalText);
+    const prim=concepts[0];
+    if(!prim&&!p.exampleCapsule)return;
+    const cap=p.exampleCapsule||fe.generateLocalToyExample(prim,p.originalText);
+    if(cap&&cap.conceptName&&!seen.has(cap.conceptName)){
+      seen.add(cap.conceptName);
+      p.exampleCapsule=cap;
+      entries.push({paraIdx:idx,capsule:cap});
+    }
+  });
+  if(entries.length===0){cont.innerHTML="";return;}
+  const cards=entries.map(({paraIdx,capsule},exIdx)=>{
+    const codeEsc=k((capsule.codeSnippet&&capsule.codeSnippet.code)||"");
+    return `<div id="refExampleCard-${paraIdx}" class="bg-gradient-to-br from-sky-950/60 via-slate-900 to-indigo-950/50 border border-sky-500/35 rounded-2xl p-5 shadow-xl space-y-3.5 transition"><div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-700/80"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 font-mono text-[11px] font-bold">範例 ${exIdx+1}</span><h4 class="text-xs sm:text-sm font-extrabold text-white">💡 <span class="text-sky-300">${k(capsule.conceptName)}</span></h4></div><div class="flex items-center gap-1.5"><button type="button" onclick="jumpToParagraph(${paraIdx})" class="text-[11px] text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"><i data-lucide="arrow-up" class="w-3 h-3 text-sky-400"></i><span>回段落 #${paraIdx+1}</span></button></div></div><div class="space-y-1"><span class="text-[11px] font-bold text-amber-300 flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>直覺生活化比喻 (Intuitive Analogy)</span><div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800">${Wa(capsule.analogy||"")}</div></div><div class="space-y-1"><span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1"><i data-lucide="calculator" class="w-3.5 h-3.5"></i>Toy Example (一步步極簡推演)：<span class="text-slate-300 font-normal">${k((capsule.toyExample&&capsule.toyExample.title)||"")}</span></span><div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs text-slate-300">${((capsule.toyExample&&capsule.toyExample.steps)||[]).map((st,sIdx)=>`<div class="border-b border-slate-800/60 pb-2 last:border-0 last:pb-0"><div class="flex items-start gap-2"><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold mt-0.5">Step ${sIdx+1}</span><div class="flex-1 space-y-1">${Wa(st)}</div></div></div>`).join("")}<div class="pt-2 text-[11px] text-slate-300 font-sans border-t border-slate-800/80"><strong class="text-emerald-300 mr-1">結論：</strong>${Wa((capsule.toyExample&&capsule.toyExample.resultSummary)||"")}</div></div></div>${capsule.codeSnippet?`<div class="space-y-1"><span class="text-[11px] font-bold text-sky-300 flex items-center gap-1"><i data-lucide="code" class="w-3.5 h-3.5"></i>極簡程式碼實例 (${k(capsule.codeSnippet.language||"python")})</span><pre class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-sky-200 overflow-x-auto font-mono leading-relaxed"><code>${codeEsc}</code></pre>${capsule.codeSnippet.explanation?`<p class="text-[10px] text-slate-400 italic">${k(capsule.codeSnippet.explanation)}</p>`:""}</div>`:""}</div>`;
+  }).join("");
+  cont.innerHTML=`<div class="max-w-4xl mx-auto space-y-4"><div class="flex flex-wrap items-center justify-between gap-2 bg-slate-850/90 border border-sky-500/30 rounded-2xl p-4 shadow-md"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center"><i data-lucide="lightbulb" class="w-5 h-5"></i></div><div><h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2"><span>參考範例與核心概念推演 (Reference Toy Examples)</span><span class="text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-semibold">共 ${entries.length} 個範例</span></h3><p class="text-[11px] text-slate-400">所有參考範例統一彙整於文獻最下方，保持上方論文翻譯排版純淨連貫。</p></div></div></div><div class="space-y-4">${cards}</div></div>`;
+  if(typeof lucide<"u")lucide.createIcons();
+  if(typeof renderMathInElement=="function")try{renderMathInElement(cont,{delimiters:[{left:"$$",right:"$$",display:!0},{left:"$",right:"$",display:!1},{left:"\\[",right:"\\]",display:!0},{left:"\\(",right:"\\)",display:!1}],throwOnError:!1})}catch{}
+}
+function Cs(e){if(!A||!A.paragraphs[e])return;const t=A.paragraphs[e],n=`【原文】
 ${t.originalText}
 
 【譯文】
-${t.translatedText||""}`;navigator.clipboard.writeText(n).then(()=>p("📋 已複製該段落雙語對照！"))}function Ms(e){var o;if(!A||!A.paragraphs[e])return;const t=A.paragraphs[e],n=document.getElementById(`conceptCard-${e}`);if(n){if(t.exampleCapsule){n.classList.toggle("hidden"),Gn(e,t.exampleCapsule);return}t.exampleCapsule=fe.generateLocalToyExample(((o=t.detectedConcepts)==null?void 0:o[0])||"Attention Mechanism",t.originalText),n.classList.remove("hidden"),Gn(e,t.exampleCapsule),p("💡 秒懂範例與 Toy Example 已生成！")}}function Gn(e,t){var s;const n=document.getElementById(`conceptCard-${e}`);if(!n)return;const o=k(((s=t.codeSnippet)==null?void 0:s.code)||"");n.innerHTML=`
+${t.translatedText||""}`;navigator.clipboard.writeText(n).then(()=>p("📋 已複製該段落雙語對照！"))}function Ms(e){
+  var o;
+  if(!A||!A.paragraphs[e])return;
+  const t=A.paragraphs[e],n=document.getElementById(`conceptCard-${e}`);
+  if(n){
+    if(t.exampleCapsule){n.classList.toggle("hidden"),Gn(e,t.exampleCapsule);return}
+    t.exampleCapsule=fe.generateLocalToyExample(((o=t.detectedConcepts)==null?void 0:o[0])||"Attention Mechanism",t.originalText);
+    n.classList.remove("hidden");
+    Gn(e,t.exampleCapsule);
+    renderBottomReferenceExamples();
+    p("💡 秒懂範例與 Toy Example 已生成！");
+    return;
+  }
+  if(!t.exampleCapsule){
+    t.exampleCapsule=fe.generateLocalToyExample(((o=t.detectedConcepts)==null?void 0:o[0])||"Attention Mechanism",t.originalText);
+    renderBottomReferenceExamples();
+  }
+  const refEl=document.getElementById(`refExampleCard-${e}`);
+  if(refEl){
+    refEl.scrollIntoView({behavior:"smooth",block:"center"});
+    refEl.classList.add("ring-2","ring-sky-400");
+    setTimeout(()=>refEl.classList.remove("ring-2","ring-sky-400"),2e3);
+  }
+  p("💡 已定位至文獻最下方參考範例！");
+}function Gn(e,t){var s;const n=document.getElementById(`conceptCard-${e}`);if(!n)return;const o=k(((s=t.codeSnippet)==null?void 0:s.code)||"");n.innerHTML=`
     <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-4 shadow-xl space-y-3.5 transition">
       <div class="flex items-center justify-between pb-2 border-b border-slate-700/80">
         <div class="flex items-center gap-2">

@@ -1672,9 +1672,13 @@
             </select>
           </div>
 
-          <!-- 排版模式切換 (左右雙欄 / 上下對照 / 純譯文) -->
+          <!-- 排版模式切換 (論文精排 / 左右雙欄 / 上下對照 / 純譯文) -->
           <div class="hidden md:flex bg-slate-800/90 p-0.5 rounded-xl border border-slate-700/80 text-xs">
-            <button type="button" onclick="setPdfViewMode('dual')" id="pdfModeBtn-dual" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1" title="左右雙欄嚴格對照">
+            <button type="button" onclick="setPdfViewMode('paper')" id="pdfModeBtn-paper" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white shadow-sm flex items-center gap-1" title="全篇論文排版格式（含摘要框、定理框、註記框）">
+              <i data-lucide="file-text" class="w-3 h-3"></i>
+              <span>論文精排</span>
+            </button>
+            <button type="button" onclick="setPdfViewMode('dual')" id="pdfModeBtn-dual" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1" title="左右雙欄嚴格對照">
               <i data-lucide="columns-2" class="w-3 h-3"></i>
               <span>左右對照</span>
             </button>
@@ -1682,7 +1686,7 @@
               <i data-lucide="rows-2" class="w-3 h-3"></i>
               <span>上下對照</span>
             </button>
-            <button type="button" onclick="setPdfViewMode('mono')" id="pdfModeBtn-mono" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1" title="純繁中精讀">
+            <button type="button" onclick="setPdfViewMode('mono')" id="pdfModeBtn-mono" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white flex items-center gap-1" title="純繁中逐段">
               <i data-lucide="book" class="w-3 h-3"></i>
               <span>純繁中</span>
             </button>
@@ -1849,9 +1853,14 @@
             <!-- 動態注入圖表與實驗數據卡片 -->
           </div>
 
-          <!-- 段落雙語對齊容器 (支援左右雙欄 / 上下折疊) -->
+          <!-- 段落雙語對齊容器 (支援論文精排 / 左右雙欄 / 上下折疊) -->
           <div id="pdfDualParagraphsList" class="space-y-3">
-            <!-- 動態注入雙語段落卡片 -->
+            <!-- 動態注入論文排版或雙語段落卡片 -->
+          </div>
+
+          <!-- 參考範例專區 (統一置於文獻最下方，不打斷正文精讀) -->
+          <div id="pdfReferenceExamplesSection" class="pt-6 mt-6 border-t-2 border-slate-700/80 space-y-4">
+            <!-- 動態注入所有核心概念參考範例 (Toy Examples) -->
           </div>
         </div>
 

@@ -141,9 +141,15 @@ export const BilingualTranslationService = {
     const glossaryPrompt = MathAndTermProtector.getGlossaryPrompt(domain);
 
     const userPrompt = `
-你是一位頂級學術論文翻譯專家。請將以下結構化段落精準翻譯為嚴謹、客觀、流暢的高等學術繁體中文（繁體臺灣慣用語）：
+你是一位頂級學術論文翻譯專家。請將以下結構化段落精準翻譯為嚴謹、客觀、流暢的「全篇論文排版格式」高等學術繁體中文（繁體臺灣慣用語）：
 
 ${glossaryPrompt}
+
+【學術排版格式要求】：
+1. 摘要段落請保留「摘要 (Abstract)」開頭；章節標題請維持「1 導論 (Introduction)」、「1.1 主要貢獻 (Our Contributions)」等中英雙語對照格式。
+2. 定義、定理、引理、推論請維持「定義 X.Y」、「定理 X.Y」、「引理 X.Y」、「推論 X.Y」開頭以便系統自動套用藍色學術框。
+3. 註記與註腳請維持「註記 X：...」或「註腳 X：...」開頭以便系統自動套用專屬邊框。
+4. 重要數學式務必使用獨立行 $$...$$ 包裹，行內變數使用 $...$。
 
 【輸入段落清單 (JSON)】:
 ${JSON.stringify(maskedParagraphs, null, 2)}

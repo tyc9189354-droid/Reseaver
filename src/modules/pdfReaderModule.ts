@@ -5,7 +5,7 @@ import { escapeHtml } from '../utils/helpers';
 import { showToast } from '../utils/toast';
 
 export let currentDualPaperRecord: PaperTranslationRecord | null = null;
-export let currentPdfViewMode: 'dual' | 'stacked' | 'mono' = 'dual';
+export let currentPdfViewMode: 'paper' | 'dual' | 'stacked' | 'mono' = 'paper';
 export let currentPdfStreamFilter: 'text' | 'media' | 'all' = 'text';
 
 export function setPdfStreamFilter(filter: 'text' | 'media' | 'all'): void {
@@ -86,9 +86,9 @@ export function toggleCustomTextInput(): void {
   if (el) el.classList.toggle('hidden');
 }
 
-export function setPdfViewMode(mode: 'dual' | 'stacked' | 'mono'): void {
+export function setPdfViewMode(mode: 'paper' | 'dual' | 'stacked' | 'mono'): void {
   currentPdfViewMode = mode;
-  (['dual', 'stacked', 'mono'] as const).forEach((m) => {
+  (['paper', 'dual', 'stacked', 'mono'] as const).forEach((m) => {
     const btn = document.getElementById(`pdfModeBtn-${m}`);
     if (btn) {
       if (m === mode) {
@@ -534,126 +534,440 @@ export function renderDualStreamView(): void {
   if (mediaContainer) mediaContainer.classList.add('hidden');
   listContainer.classList.remove('hidden');
 
-  let html = '';
-  currentDualPaperRecord.paragraphs.forEach((p, idx) => {
-    const isHeading = p.type === 'heading';
-    const isCaption = p.type === 'caption' || /^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
-    const hasConcepts = p.detectedConcepts && p.detectedConcepts.length > 0;
+  if (currentPdfViewMode === 'paper') {
+    listContainer.innerHTML = renderAcademicPaperDocumentHtml();
+  } else {
+    let html = '';
+    currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+      const isHeading = p.type === 'heading';
+      const isCaption = p.type === 'caption' || /^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
+      const hasConcepts = p.detectedConcepts && p.detectedConcepts.length > 0;
 
-    // 若在「正文精讀」模式下，徹底過濾圖表與表格 Caption，確保正文閱讀不中斷
+      // 若在「正文精讀」模式下，徹底過濾圖表與表格 Caption，確保正文閱讀不中斷
+      if (currentPdfStreamFilter === 'text' && isCaption) {
+        return;
+      }
+
+      if (isHeading) {
+        html += `
+          <div id="paraCard-${idx}" class="pt-4 pb-2 border-b border-slate-700/80">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-sky-400">章節標題 #${idx + 1}</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5">
+              ${p.originalText}
+              ${p.translatedText ? `<span class="text-slate-400 font-normal text-xs ml-2">/ ${p.translatedText}</span>` : ''}
+            </h3>
+          </div>
+        `;
+        return;
+      }
+
+      const layoutClass =
+        currentPdfViewMode === 'dual'
+          ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+          : currentPdfViewMode === 'mono'
+          ? 'space-y-2'
+          : 'space-y-3';
+
+      // 檢測段落中是否引用了圖表，並生成一鍵查看膠囊
+      const figMatches = Array.from(p.originalText.matchAll(/\b(Figure\s+[0-9A-Za-z.]+|Fig\.\s*[0-9A-Za-z.]+|Table\s+[0-9A-Za-z.]+)\b/gi));
+      let figureChipsHtml = '';
+      if (figMatches.length > 0) {
+        const uniqueFigs = Array.from(new Set(figMatches.map(m => m[0].trim())));
+        figureChipsHtml = `
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <span class="text-[10px] text-slate-500 font-medium">段落引用：</span>
+            ${uniqueFigs.map(figLabel => `
+              <button type="button" onclick="inspectFigureTable('${figLabel}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold transition active:scale-95" title="點擊直接查看 ${figLabel} 專屬數據與解析">
+                <i data-lucide="bar-chart-2" class="w-3 h-3 text-indigo-400"></i>
+                <span>查看 ${figLabel} 專屬圖表數據</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      html += `
+        <div id="paraCard-${idx}" class="bg-slate-800/60 hover:bg-slate-800/90 border ${isCaption ? 'border-indigo-500/40 bg-indigo-950/20' : 'border-slate-700/70 hover:border-slate-600'} rounded-2xl p-4 transition group space-y-3">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 pb-1.5 border-b border-slate-700/50">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-slate-900 font-mono text-[10px] text-slate-400 font-bold">#${idx + 1}</span>
+              ${isCaption ? '<span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.2 rounded font-semibold">圖表說明 (Caption)</span>' : ''}
+              ${p.hasMath ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-semibold">LaTeX 數學公式</span>' : ''}
+              ${hasConcepts ? `<span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-semibold">💡 ${p.detectedConcepts![0]}</span>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="translateSingleParagraph(${idx})" class="px-2.5 py-1 bg-slate-700/80 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="單獨翻譯此段">
+                <i data-lucide="languages" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span>${p.translatedText ? '重翻' : '翻譯此段'}</span>
+              </button>
+              <button type="button" onclick="fetchConceptExampleForParagraph(${idx})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="查看下方對應的參考範例">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>前往參考範例</span>
+              </button>
+              <button type="button" onclick="copyDualParagraph(${idx})" class="p-1 text-slate-400 hover:text-white rounded-lg transition" title="複製此段雙語">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="${layoutClass}">
+            ${
+              currentPdfViewMode !== 'mono'
+                ? `
+              <div class="space-y-1">
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">原文 (English)</span>
+                <div class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">${formatAcademicParagraphHtml(
+                  p.originalText
+                )}</div>
+              </div>
+            `
+                : ''
+            }
+
+            <div class="space-y-1">
+              ${
+                currentPdfViewMode !== 'mono'
+                  ? '<span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider">學術譯文 (繁體中文)</span>'
+                  : ''
+              }
+              <div class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${
+                p.translatedText
+                  ? `<div class="space-y-1">${formatAcademicParagraphHtml(p.translatedText)}</div>`
+                  : `<div class="py-1">
+                      <button type="button" onclick="translateSingleParagraph(${idx})" class="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-xl transition active:scale-95">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>點擊一鍵 AI 翻譯此段</span>
+                      </button>
+                     </div>`
+              }</div>
+            </div>
+          </div>
+
+          ${figureChipsHtml}
+        </div>
+      `;
+    });
+
+    listContainer.innerHTML = html;
+  }
+
+  // 統一於最下方渲染所有參考範例 (Reference Toy Examples)
+  renderBottomReferenceExamples();
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+
+  if (typeof renderMathInElement === 'function') {
+    try {
+      renderMathInElement(listContainer, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+        ],
+        throwOnError: false,
+      });
+    } catch (e) {}
+  }
+}
+
+/**
+ * 論文精排模式渲染器：比照學術論文全篇繁體中文排版（置中標題、摘要框、章節標題、定義/定理框、註記/註腳框、純淨正文）
+ */
+function renderAcademicPaperDocumentHtml(): string {
+  if (!currentDualPaperRecord) return '';
+  const docTitle = escapeHtml(currentDualPaperRecord.title || '學術論文精讀');
+  const domainMap: Record<string, string> = {
+    cs_ai: '資訊工程 / 密碼學與人工智慧',
+    biomed: '生物醫學 / 臨床研究',
+    physics_math: '物理 / 應用數學',
+    general: '高等學術文獻',
+  };
+  const domainLabel = domainMap[currentDualPaperRecord.domain || 'cs_ai'] || '高等學術文獻';
+
+  let bodyHtml = '';
+  currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+    const isCaption = p.type === 'caption' || /^(?:Figure|Fig\.|Table)\s+[0-9A-Za-z.]+/i.test(p.originalText);
     if (currentPdfStreamFilter === 'text' && isCaption) {
       return;
     }
 
-    if (isHeading) {
-      html += `
-        <div id="paraCard-${idx}" class="pt-4 pb-2 border-b border-slate-700/80">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-sky-400">章節標題 #${idx + 1}</span>
-          <h3 class="text-sm sm:text-base font-extrabold text-white mt-0.5">
-            ${p.originalText}
-            ${p.translatedText ? `<span class="text-slate-400 font-normal text-xs ml-2">/ ${p.translatedText}</span>` : ''}
-          </h3>
-        </div>
-      `;
-      return;
-    }
+    const displayText = (p.translatedText && p.translatedText.trim()) ? p.translatedText : p.originalText;
+    const isUntranslated = !p.translatedText || !p.translatedText.trim();
 
-    const layoutClass =
-      currentPdfViewMode === 'dual'
-        ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
-        : currentPdfViewMode === 'mono'
-        ? 'space-y-2'
-        : 'space-y-3';
-
-    // 檢測段落中是否引用了圖表，並生成一鍵查看膠囊
+    // 檢測段落引用的圖表晶片
     const figMatches = Array.from(p.originalText.matchAll(/\b(Figure\s+[0-9A-Za-z.]+|Fig\.\s*[0-9A-Za-z.]+|Table\s+[0-9A-Za-z.]+)\b/gi));
     let figureChipsHtml = '';
     if (figMatches.length > 0) {
       const uniqueFigs = Array.from(new Set(figMatches.map(m => m[0].trim())));
       figureChipsHtml = `
-        <div class="flex flex-wrap items-center gap-1.5 pt-1">
-          <span class="text-[10px] text-slate-500 font-medium">段落引用：</span>
+        <div class="flex flex-wrap items-center gap-1.5 mt-2">
           ${uniqueFigs.map(figLabel => `
-            <button type="button" onclick="inspectFigureTable('${figLabel}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold transition active:scale-95" title="點擊直接查看 ${figLabel} 專屬數據與解析">
+            <button type="button" onclick="inspectFigureTable('${figLabel}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold transition">
               <i data-lucide="bar-chart-2" class="w-3 h-3 text-indigo-400"></i>
-              <span>查看 ${figLabel} 專屬圖表數據</span>
+              <span>查看 ${figLabel}</span>
             </button>
           `).join('')}
         </div>
       `;
     }
 
-    html += `
-      <div id="paraCard-${idx}" class="bg-slate-800/60 hover:bg-slate-800/90 border ${isCaption ? 'border-indigo-500/40 bg-indigo-950/20' : 'border-slate-700/70 hover:border-slate-600'} rounded-2xl p-4 transition group space-y-3">
-        <div class="flex items-center justify-between text-[11px] text-slate-400 pb-1.5 border-b border-slate-700/50">
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 font-mono text-[10px] text-slate-400 font-bold">#${idx + 1}</span>
-            ${isCaption ? '<span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.2 rounded font-semibold">圖表說明 (Caption)</span>' : ''}
-            ${p.hasMath ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded font-semibold">LaTeX 數學公式</span>' : ''}
-            ${hasConcepts ? `<span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-semibold">💡 ${p.detectedConcepts![0]}</span>` : ''}
+    // 1. 摘要區塊 (Abstract Box)
+    if (/^(?:摘要|Abstract)\b/i.test(displayText) || /^(?:摘要|Abstract)\b/i.test(p.originalText)) {
+      const cleaned = displayText.replace(/^(?:摘要\s*(?:\(Abstract\))?|Abstract)\s*[:：]?\s*/i, '');
+      bodyHtml += `
+        <div id="paraCard-${idx}" class="bg-sky-950/35 border border-sky-500/30 rounded-2xl p-5 sm:p-6 space-y-2.5 shadow-inner group relative">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-extrabold text-sky-300 tracking-wide">摘要 (Abstract)</h3>
+            ${isUntranslated ? `<button type="button" onclick="translateSingleParagraph(${idx})" class="text-[11px] px-2.5 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/40 font-semibold transition">✨ 翻譯摘要</button>` : ''}
           </div>
-
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="translateSingleParagraph(${idx})" class="px-2.5 py-1 bg-slate-700/80 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="單獨翻譯此段">
-              <i data-lucide="languages" class="w-3.5 h-3.5 text-sky-400"></i>
-              <span>${p.translatedText ? '重翻' : '翻譯此段'}</span>
-            </button>
-            <button type="button" onclick="fetchConceptExampleForParagraph(${idx})" class="px-2.5 py-1 bg-gradient-to-r from-sky-600/30 to-indigo-600/30 hover:from-sky-600/50 hover:to-indigo-600/50 text-sky-300 border border-sky-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition" title="生成生活化比喻與 Toy Example">
-              <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span>${p.exampleCapsule ? '查看秒懂範例' : '💡 秒懂範例'}</span>
-            </button>
-            <button type="button" onclick="copyDualParagraph(${idx})" class="p-1 text-slate-400 hover:text-white rounded-lg transition" title="複製此段雙語">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
+          <div class="text-xs sm:text-sm text-slate-200 leading-7 font-sans selectable-text">${formatAcademicParagraphHtml(cleaned)}</div>
+          ${figureChipsHtml}
         </div>
+      `;
+      return;
+    }
 
-        <div class="${layoutClass}">
-          ${
-            currentPdfViewMode !== 'mono'
-              ? `
-            <div class="space-y-1">
-              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">原文 (English)</span>
-              <div class="text-xs text-slate-300 leading-relaxed font-sans selectable-text">${formatAcademicParagraphHtml(
-                p.originalText
-              )}</div>
-            </div>
-          `
-              : ''
-          }
-
-          <div class="space-y-1">
-            ${
-              currentPdfViewMode !== 'mono'
-                ? '<span class="text-[10px] font-bold text-sky-400 uppercase tracking-wider">學術譯文 (繁體中文)</span>'
-                : ''
-            }
-            <div class="text-xs text-white leading-relaxed font-sans selectable-text font-medium">${
-              p.translatedText
-                ? `<div class="space-y-1">${formatAcademicParagraphHtml(p.translatedText)}</div>`
-                : `<div class="py-1">
-                    <button type="button" onclick="translateSingleParagraph(${idx})" class="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-xl transition active:scale-95">
-                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
-                      <span>點擊一鍵 AI 翻譯此段</span>
-                    </button>
-                   </div>`
-            }</div>
-          </div>
+    // 2. 定義 / 定理 / 引理 / 推論 / 斷言 (Blue Callout Box)
+    if (/^(?:定義|定理|引理|推論|斷言|Definition|Theorem|Lemma|Corollary|Claim)\s*[0-9.]*/i.test(displayText)) {
+      const lines = displayText.split(/\r?\n/);
+      const titleLine = lines[0];
+      const restText = lines.slice(1).join('\n').trim() || displayText;
+      const hasSplit = lines.length > 1;
+      bodyHtml += `
+        <div id="paraCard-${idx}" class="border-l-4 border-sky-400 bg-sky-950/30 border-y border-r border-sky-500/20 rounded-r-2xl p-4 sm:p-5 space-y-2 shadow-sm">
+          ${hasSplit ? `<div class="text-xs sm:text-sm font-extrabold text-sky-300">${escapeHtml(titleLine)}</div>` : ''}
+          <div class="text-xs sm:text-sm text-slate-100 leading-7 font-sans selectable-text">${formatAcademicParagraphHtml(hasSplit ? restText : displayText)}</div>
+          ${figureChipsHtml}
         </div>
+      `;
+      return;
+    }
 
+    // 3. 註記 (Amber Callout Box)
+    if (/^(?:註記|備註|Remark|Note)\s*[0-9.]*/i.test(displayText)) {
+      bodyHtml += `
+        <div id="paraCard-${idx}" class="border-l-4 border-amber-400 bg-amber-950/25 border-y border-r border-amber-500/20 rounded-r-2xl p-4 sm:p-5 space-y-1.5">
+          <div class="text-xs sm:text-sm text-amber-100/95 leading-7 font-sans selectable-text">${formatAcademicParagraphHtml(displayText)}</div>
+          ${figureChipsHtml}
+        </div>
+      `;
+      return;
+    }
+
+    // 4. 註腳 (Slate Footnote Box)
+    if (/^(?:註腳|Footnote)\s*[0-9.]*/i.test(displayText)) {
+      bodyHtml += `
+        <div id="paraCard-${idx}" class="bg-slate-800/70 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-slate-300 leading-relaxed selectable-text">
+          ${formatAcademicParagraphHtml(displayText)}
+        </div>
+      `;
+      return;
+    }
+
+    // 5. 章節標題 (Section Heading)
+    if (p.type === 'heading' || (displayText.length < 90 && /^[0-9]+(\.[0-9]+)*\s+/.test(displayText))) {
+      const isSub = /^[0-9]+\.[0-9]+/.test(displayText);
+      bodyHtml += `
+        <div id="paraCard-${idx}" class="${isSub ? 'pt-3' : 'pt-5 pb-1.5 border-b border-slate-700/80'}">
+          <h${isSub ? '4' : '3'} class="${isSub ? 'text-sm sm:text-base font-bold text-sky-300' : 'text-base sm:text-lg font-extrabold text-white'} tracking-tight">
+            ${escapeHtml(displayText)}
+          </h${isSub ? '4' : '3'}>
+        </div>
+      `;
+      return;
+    }
+
+    // 6. 一般學術正文段落 (Clean Continuous Prose)
+    bodyHtml += `
+      <div id="paraCard-${idx}" class="group relative py-1">
+        <div class="text-xs sm:text-sm text-slate-200 leading-7 font-sans selectable-text">
+          ${formatAcademicParagraphHtml(displayText)}
+        </div>
+        ${isUntranslated ? `
+          <div class="mt-1.5 flex items-center gap-2">
+            <button type="button" onclick="translateSingleParagraph(${idx})" class="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 font-semibold bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-2.5 py-1 rounded-lg transition">
+              <i data-lucide="sparkles" class="w-3 h-3 text-amber-400"></i>
+              <span>翻譯此段 (#${idx + 1})</span>
+            </button>
+          </div>
+        ` : ''}
         ${figureChipsHtml}
-
-        <div id="conceptCard-${idx}" class="hidden"></div>
       </div>
     `;
   });
 
-  listContainer.innerHTML = html;
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  return `
+    <article class="max-w-4xl mx-auto bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
+      <!-- 論文標題與元數據置中頁首 -->
+      <header class="text-center space-y-2 pb-5 border-b border-slate-700/80">
+        <div class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded-full mb-1">
+          <span>全篇繁體中文精排譯文</span>
+          <span>·</span>
+          <span>${domainLabel}</span>
+        </div>
+        <h2 class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-snug">${docTitle}</h2>
+        <p class="text-xs text-slate-400">共 ${currentDualPaperRecord.paragraphs.length} 段落 · 排版感知 · 公式零變造</p>
+      </header>
 
+      <!-- 正文內容流 -->
+      <div class="space-y-4">
+        ${bodyHtml}
+      </div>
+    </article>
+  `;
+}
+
+/**
+ * 統一於最下方渲染所有核心概念之參考範例 (Reference Toy Examples)
+ */
+export function renderBottomReferenceExamples(): void {
+  const container = document.getElementById('pdfReferenceExamplesSection');
+  if (!container || !currentDualPaperRecord) return;
+
+  // 收集全篇去重後的核心概念與對應段落索引
+  const seenConcepts = new Set<string>();
+  const exampleEntries: { paraIdx: number; capsule: any }[] = [];
+
+  currentDualPaperRecord.paragraphs.forEach((p, idx) => {
+    const concepts = p.detectedConcepts && p.detectedConcepts.length > 0
+      ? p.detectedConcepts
+      : PaperTranslateService.detectConceptsFromText(p.originalText);
+
+    const primaryConcept = concepts[0];
+    if (!primaryConcept && !p.exampleCapsule) return;
+
+    const capsule =
+      p.exampleCapsule ||
+      PaperTranslateService.generateLocalToyExample(primaryConcept, p.originalText);
+
+    if (capsule && capsule.conceptName && !seenConcepts.has(capsule.conceptName)) {
+      seenConcepts.add(capsule.conceptName);
+      p.exampleCapsule = capsule;
+      exampleEntries.push({ paraIdx: idx, capsule });
+    }
+  });
+
+  if (exampleEntries.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const cardsHtml = exampleEntries
+    .map(({ paraIdx, capsule }, exIdx) => {
+      const codeEscaped = escapeHtml(capsule.codeSnippet?.code || '');
+      const analogyFormatted = formatToyStepHtml(capsule.analogy || '');
+      const resultSummaryFormatted = formatToyStepHtml(capsule.toyExample?.resultSummary || '');
+
+      return `
+        <div id="refExampleCard-${paraIdx}" class="bg-gradient-to-br from-sky-950/60 via-slate-900 to-indigo-950/50 border border-sky-500/35 rounded-2xl p-5 shadow-xl space-y-3.5 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-700/80">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 font-mono text-[11px] font-bold">範例 ${exIdx + 1}</span>
+              <h4 class="text-xs sm:text-sm font-extrabold text-white">
+                💡 <span class="text-sky-300">${escapeHtml(capsule.conceptName)}</span>
+              </h4>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="jumpToParagraph(${paraIdx})" class="text-[11px] text-slate-300 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition">
+                <i data-lucide="arrow-up" class="w-3 h-3 text-sky-400"></i>
+                <span>回段落 #${paraIdx + 1}</span>
+              </button>
+              <button type="button" onclick="regenerateConceptExampleWithAi(${paraIdx})" class="text-[11px] text-sky-300 hover:text-white px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 flex items-center gap-1 transition" title="以個人 Gemini Key 重新生成專屬範例">
+                <i data-lucide="sparkles" class="w-3 h-3 text-amber-400"></i>
+                <span>AI 重生</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              直覺生活化比喻 (Intuitive Analogy)
+            </span>
+            <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+              ${analogyFormatted}
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              Toy Example (一步步極簡推演)：<span class="text-slate-300 font-normal">${escapeHtml(capsule.toyExample?.title || '')}</span>
+            </span>
+            <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 space-y-2 text-xs text-slate-300">
+              ${(capsule.toyExample?.steps || [])
+                .map(
+                  (st: string, sIdx: number) => `
+                    <div class="border-b border-slate-800/60 pb-2 last:border-0 last:pb-0">
+                      <div class="flex items-start gap-2">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold mt-0.5">Step ${sIdx + 1}</span>
+                        <div class="flex-1 space-y-1">
+                          ${formatToyStepHtml(st)}
+                        </div>
+                      </div>
+                    </div>
+                  `
+                )
+                .join('')}
+              <div class="pt-2 text-[11px] text-slate-300 font-sans border-t border-slate-800/80">
+                <strong class="text-emerald-300 mr-1">結論：</strong>
+                ${resultSummaryFormatted}
+              </div>
+            </div>
+          </div>
+
+          ${
+            capsule.codeSnippet
+              ? `
+            <div class="space-y-1">
+              <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1">
+                <i data-lucide="code" class="w-3.5 h-3.5"></i>
+                極簡程式碼實例 (${escapeHtml(capsule.codeSnippet.language || 'python')})
+              </span>
+              <pre class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-sky-200 overflow-x-auto font-mono leading-relaxed"><code>${codeEscaped}</code></pre>
+              ${
+                capsule.codeSnippet.explanation
+                  ? `<p class="text-[10px] text-slate-400 italic">${escapeHtml(capsule.codeSnippet.explanation)}</p>`
+                  : ''
+              }
+            </div>
+          `
+              : ''
+          }
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-850/90 border border-sky-500/30 rounded-2xl p-4 shadow-md">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+            <i data-lucide="lightbulb" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <span>參考範例與核心概念推演 (Reference Toy Examples)</span>
+              <span class="text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-semibold">共 ${exampleEntries.length} 個範例</span>
+            </h3>
+            <p class="text-[11px] text-slate-400">所有參考範例統一彙整於文獻最下方，保持上方論文翻譯排版純淨連貫。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        ${cardsHtml}
+      </div>
+    </div>
+  `;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
   if (typeof renderMathInElement === 'function') {
     try {
-      renderMathInElement(listContainer, {
+      renderMathInElement(container, {
         delimiters: [
           { left: '$$', right: '$$', display: true },
           { left: '$', right: '$', display: false },
@@ -676,17 +990,27 @@ export function copyDualParagraph(idx: number): void {
 export async function fetchConceptExampleForParagraph(idx: number): Promise<void> {
   if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
   const p = currentDualPaperRecord.paragraphs[idx];
-  const cardEl = document.getElementById(`conceptCard-${idx}`);
-  if (!cardEl) return;
+  const inlineCardEl = document.getElementById(`conceptCard-${idx}`);
 
-  if (p.exampleCapsule) {
-    if (!cardEl.innerHTML.trim() || cardEl.classList.contains('hidden')) {
-      cardEl.classList.remove('hidden');
-      renderSingleConceptCard(idx, p.exampleCapsule);
-    } else {
-      cardEl.classList.add('hidden');
+  // 若在圖表專區中有內嵌展開區，保留內嵌切換；否則統一滾動至最下方的參考範例專區
+  if (inlineCardEl) {
+    if (p.exampleCapsule) {
+      if (!inlineCardEl.innerHTML.trim() || inlineCardEl.classList.contains('hidden')) {
+        inlineCardEl.classList.remove('hidden');
+        renderSingleConceptCard(idx, p.exampleCapsule);
+      } else {
+        inlineCardEl.classList.add('hidden');
+      }
+      return;
     }
-    return;
+  } else {
+    const refCard = document.getElementById(`refExampleCard-${idx}`);
+    if (refCard) {
+      refCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      refCard.classList.add('ring-2', 'ring-sky-400');
+      setTimeout(() => refCard.classList.remove('ring-2', 'ring-sky-400'), 2000);
+      return;
+    }
   }
 
   const detected = p.detectedConcepts && p.detectedConcepts.length > 0
@@ -696,14 +1020,15 @@ export async function fetchConceptExampleForParagraph(idx: number): Promise<void
   const apiKey = StorageService.getGeminiApiKey();
 
   if (apiKey && apiKey.trim()) {
-    // 具有 Gemini Key 時，優先使用 AI 進行段落專屬客製提煉
-    cardEl.classList.remove('hidden');
-    cardEl.innerHTML = `
-      <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
-        <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
-        <span class="text-xs text-sky-200 font-medium">AI 正在深度解析該段落並客製「秒懂範例膠囊」與數值推演...</span>
-      </div>
-    `;
+    if (inlineCardEl) {
+      inlineCardEl.classList.remove('hidden');
+      inlineCardEl.innerHTML = `
+        <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
+          <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-xs text-sky-200 font-medium">AI 正在深度解析該段落並客製「秒懂範例膠囊」與數值推演...</span>
+        </div>
+      `;
+    }
 
     try {
       const aiCapsule = await PaperTranslateService.generateConceptExample(
@@ -713,8 +1038,11 @@ export async function fetchConceptExampleForParagraph(idx: number): Promise<void
       );
       if (aiCapsule && aiCapsule.toyExample) {
         p.exampleCapsule = aiCapsule;
-        renderSingleConceptCard(idx, p.exampleCapsule);
-        showToast('🎉 AI 客製秒懂範例與數值推演已生成！');
+        if (inlineCardEl) renderSingleConceptCard(idx, p.exampleCapsule);
+        renderBottomReferenceExamples();
+        const refEl = document.getElementById(`refExampleCard-${idx}`);
+        if (!inlineCardEl && refEl) refEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('🎉 AI 客製參考範例與數值推演已生成！');
         return;
       }
     } catch (err) {
@@ -727,16 +1055,24 @@ export async function fetchConceptExampleForParagraph(idx: number): Promise<void
     detected,
     p.originalText
   );
-  cardEl.classList.remove('hidden');
-  renderSingleConceptCard(idx, p.exampleCapsule);
-  showToast('💡 秒懂範例與 Toy Example 已生成！');
+  if (inlineCardEl) {
+    inlineCardEl.classList.remove('hidden');
+    renderSingleConceptCard(idx, p.exampleCapsule);
+  }
+  renderBottomReferenceExamples();
+  const refEl = document.getElementById(`refExampleCard-${idx}`);
+  if (!inlineCardEl && refEl) {
+    refEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    refEl.classList.add('ring-2', 'ring-sky-400');
+    setTimeout(() => refEl.classList.remove('ring-2', 'ring-sky-400'), 2000);
+  }
+  showToast('💡 參考範例已更新於文獻最下方！');
 }
 
 export async function regenerateConceptExampleWithAi(idx: number): Promise<void> {
   if (!currentDualPaperRecord || !currentDualPaperRecord.paragraphs[idx]) return;
   const p = currentDualPaperRecord.paragraphs[idx];
-  const cardEl = document.getElementById(`conceptCard-${idx}`);
-  if (!cardEl) return;
+  const cardEl = document.getElementById(`refExampleCard-${idx}`) || document.getElementById(`conceptCard-${idx}`);
 
   const apiKey = StorageService.getGeminiApiKey();
   if (!apiKey || !apiKey.trim()) {
@@ -752,13 +1088,15 @@ export async function regenerateConceptExampleWithAi(idx: number): Promise<void>
     ? p.detectedConcepts[0]
     : PaperTranslateService.detectConceptsFromText(p.originalText)[0] || 'Academic Concept';
 
-  cardEl.classList.remove('hidden');
-  cardEl.innerHTML = `
-    <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
-      <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
-      <span class="text-xs text-sky-200 font-medium">AI 正在為本段落重新提煉最新秒懂範例與獨立公式推演...</span>
-    </div>
-  `;
+  if (cardEl) {
+    cardEl.classList.remove('hidden');
+    cardEl.innerHTML = `
+      <div class="bg-gradient-to-br from-sky-950/70 via-slate-850 to-indigo-950/60 border border-sky-500/40 rounded-2xl p-6 shadow-xl flex items-center justify-center gap-3">
+        <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+        <span class="text-xs text-sky-200 font-medium">AI 正在為本段落重新提煉最新參考範例與獨立公式推演...</span>
+      </div>
+    `;
+  }
 
   try {
     const aiCapsule = await PaperTranslateService.generateConceptExample(
@@ -767,12 +1105,14 @@ export async function regenerateConceptExampleWithAi(idx: number): Promise<void>
       apiKey.trim()
     );
     p.exampleCapsule = aiCapsule;
-    renderSingleConceptCard(idx, p.exampleCapsule);
-    showToast('✨ AI 重新生成客製秒懂範例成功！');
+    if (document.getElementById(`conceptCard-${idx}`)) renderSingleConceptCard(idx, p.exampleCapsule);
+    renderBottomReferenceExamples();
+    showToast('✨ AI 重新生成客製參考範例成功！');
   } catch (err: any) {
     console.error('AI 重新生成失敗：', err);
     p.exampleCapsule = PaperTranslateService.generateLocalToyExample(detected, p.originalText);
-    renderSingleConceptCard(idx, p.exampleCapsule);
+    if (document.getElementById(`conceptCard-${idx}`)) renderSingleConceptCard(idx, p.exampleCapsule);
+    renderBottomReferenceExamples();
     showToast('⚠️ AI 連線異常，已還原為專屬本地推演範例');
   }
 }
